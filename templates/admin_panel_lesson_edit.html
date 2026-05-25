@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}{% if lesson %}Редактирование урока{% else %}Добавление урока{% endif %}{% endblock %}
+{% block header_title %}{% if lesson %}Редактирование урока{% else %}Добавление урока{% endif %}{% endblock %}
+{% block header_subtitle %}{% if lesson %}{{ lesson.topic }}{% else %}Укажите номер и наименование.{% endif %}{% endblock %}
+
+{% block content %}
+    <div class="lessons-wrapper">
+        <form method="post" action="{{ url_for('admin_panel_lesson_edit', lesson_id=lesson.id) if lesson else url_for('admin_panel_lesson_add') }}">
+            <div class="form-group">
+                <label for="topic_id">Тема</label>
+                <select id="topic_id" name="topic_id" required>
+                    <option value="">— Выберите тему —</option>
+                    {% for t in topics %}
+                        <option value="{{ t.id }}" {% if lesson and lesson.topic_id == t.id %}selected{% endif %}>{{ t.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="number">Номер урока</label>
+                <input type="number" id="number" name="number" min="1" value="{{ lesson.number if lesson else '' }}" required>
+            </div>
+            <div class="form-group">
+                <label for="topic">Наименование урока</label>
+                <input type="text" id="topic" name="topic" value="{{ lesson.topic if lesson else '' }}" required>
+            </div>
+            <button type="submit">{% if lesson %}Сохранить{% else %}Добавить{% endif %}</button>
+        </form>
+        <p class="muted" style="margin-top: 12px;">
+            <a href="{{ url_for('admin_panel_lessons') }}">К списку уроков</a>
+        </p>
+    </div>
+{% endblock %}

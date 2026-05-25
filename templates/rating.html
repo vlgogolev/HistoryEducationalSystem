@@ -1,0 +1,106 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Рейтинг{% endblock %}
+{% block header_title %}Рейтинг{% endblock %}
+{% block header_subtitle %}{% endblock %}
+
+{% block content %}
+    <form method="get" action="{{ url_for('rating') }}" class="rating-filters" style="margin-bottom: 16px;">
+        <input type="hidden" name="page" value="1">
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end;">
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="search">Ф.И.О. для места в рейтинге</label>
+                <input type="text" id="search" name="search" value="{{ search }}" placeholder="Ф.И.О." style="width: 180px;">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="region_id">Регион</label>
+                <select id="region_id" name="region_id" style="width: 200px;">
+                    <option value="">— Все —</option>
+                    {% for c in regions %}
+                        <option value="{{ c.id }}" {% if region_id == c.id %}selected{% endif %}>{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="school_id">Школа</label>
+                <select id="school_id" name="school_id" style="width: 200px;">
+                    <option value="">— Все —</option>
+                    {% for s in schools %}
+                        <option value="{{ s.id }}" {% if school_id == s.id %}selected{% endif %}>{{ s.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="class_id">Класс</label>
+                <select id="class_id" name="class_id" style="width: 100px;">
+                    <option value="">— Все —</option>
+                    {% for c in classes %}
+                        <option value="{{ c.id }}" {% if class_id == c.id %}selected{% endif %}>{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="btn btn-secondary">Применить</button>
+        </div>
+    </form>
+
+    <div class="lessons-wrapper">
+        <table class="lessons-table">
+            <thead>
+                <tr>
+                    <th>Место</th>
+                    <th>Ф.И.О.</th>
+                    <th>Регион</th>
+                    <th>Школа</th>
+                    <th>Класс</th>
+                    <th>Баллы</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in rows %}
+                    <tr>
+                        <td>{{ r.place }}</td>
+                        <td>{{ r.user.full_name or r.user.username }}</td>
+                        <td>{{ r.region_name }}</td>
+                        <td>{{ r.school_name }}</td>
+                        <td>{{ r.class_name }}</td>
+                        <td>{{ r.balls }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        {% if total_count == 0 %}
+            <p class="muted">Нет записей по заданным фильтрам.</p>
+        {% else %}
+            <nav class="rating-pagination" style="margin-top: 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <span class="muted">Страница {{ page }} из {{ total_pages }} (всего {{ total_count }})</span>
+                <a class="btn btn-secondary" href="{{ url_for('rating', page=1, search=search, region_id=region_id, school_id=school_id, class_id=class_id) }}">В начало</a>
+                {% if page > 1 %}
+                    <a class="btn btn-secondary" href="{{ url_for('rating', page=page-1, search=search, region_id=region_id, school_id=school_id, class_id=class_id) }}">Предыдущие 30</a>
+                {% endif %}
+                {% if page < total_pages %}
+                    <a class="btn btn-secondary" href="{{ url_for('rating', page=page+1, search=search, region_id=region_id, school_id=school_id, class_id=class_id) }}">Следующие 30</a>
+                {% endif %}
+                <a class="btn btn-secondary" href="{{ url_for('rating', page=total_pages, search=search, region_id=region_id, school_id=school_id, class_id=class_id) }}">В конец</a>
+            </nav>
+        {% endif %}
+    </div>
+
+    {% if user_place_info %}
+        <p style="margin-top: 16px; padding: 12px 16px; background: rgba(56, 189, 248, 0.12); border-radius: 10px; border: 1px solid rgba(56, 189, 248, 0.35);">
+            <strong>Место в рейтинге для {{ user_place_info.name }}:</strong> {{ user_place_info.place }} из {{ total_count }} ({{ user_place_info.balls }} баллов)
+        </p>
+    {% elif search %}
+        <p class="muted" style="margin-top: 16px;">Пользователь с Ф.И.О. «{{ search }}» не найден в рейтинге (по текущим фильтрам).</p>
+    {% endif %}
+
+    <p class="muted" style="margin-top: 12px;">
+        <a class="btn btn-secondary btn-back" href="{{ url_for('menu') }}">В меню</a>
+    </p>
+
+    <script>
+        document.getElementById('region_id').addEventListener('change', function() {
+            this.form.submit();
+        });
+    </script>
+{% endblock %}

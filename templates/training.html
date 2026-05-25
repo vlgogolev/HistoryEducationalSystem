@@ -1,0 +1,55 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Обучение{% endblock %}
+{% block header_title %}Обучение{% endblock %}
+{% block header_subtitle %}{% endblock %}
+
+{% block content %}
+    <div class="lessons-wrapper">
+        {% for topic in topics %}
+            <h3 style="margin-top: 1rem; margin-bottom: 0.5rem;">{{ topic.name }}</h3>
+            <table class="lessons-table">
+                <thead>
+                    <tr>
+                        <th style="width: 72px;">Номер</th>
+                        <th>Наименование урока</th>
+                        <th style="width: 200px;">Новелла</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for lesson in topic.lessons_sorted %}
+                        <tr>
+                            <td>{{ lesson.number }}</td>
+                            <td>{{ lesson.topic }}</td>
+                            <td>
+                                {% if lesson.has_novel %}
+                                    <a href="{{ url_for('training_novel', lesson_id=lesson.id) }}">Обучение</a>
+                                    {% if lesson.novel_progress %}
+                                        {% if lesson.novel_progress.completed %}
+                                            <span class="muted"> · пройдено</span>
+                                        {% else %}
+                                            <span class="muted"> · в процессе</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="muted"> · не начато</span>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="muted">не настроено</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="3" class="muted">В этой теме пока нет уроков.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="muted">Нет тем и уроков.</p>
+        {% endfor %}
+
+        <p class="muted" style="margin-top: 12px;">
+            <a class="btn btn-secondary btn-back" href="{{ url_for('menu') }}">В меню</a>
+        </p>
+    </div>
+{% endblock %}
+

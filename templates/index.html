@@ -1,0 +1,50 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Главная{% endblock %}
+
+{% block card_toolbar %}{% endblock %}
+
+{% block card_class %}home-card{% endblock %}
+
+{% block header_title %}
+    {% if current_user.is_authenticated %}
+        Привет, {{ current_user.username }} 👋
+    {% else %}
+        Добро пожаловать
+    {% endif %}
+{% endblock %}
+
+{% block header_subtitle %}
+    {% if current_user.is_authenticated %}
+        Вы успешно авторизованы. Откройте меню, чтобы перейти к обучению, тестам и коллекции.
+    {% else %}
+        Среда обучения по истории
+    {% endif %}
+{% endblock %}
+
+{% block header_badge %}{% endblock %}
+
+{% block header_nav %}
+    {% if current_user.is_authenticated %}
+        <nav>
+            <a href="{{ url_for('profile') }}">Профиль</a>
+            <a href="{{ url_for('logout') }}" onclick="return confirm('Вы точно хотите выйти?');">Выход</a>
+        </nav>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    {% if current_user.is_authenticated %}
+        <div class="lessons-wrapper">
+            <ul style="list-style: none; padding: 0; margin: 0;">
+                <li style="margin-bottom: 10px;">
+                    <a class="btn btn-secondary btn-back" href="{{ url_for('menu') }}">В меню</a>
+                </li>
+            </ul>
+        </div>
+    {% else %}
+        <form action="{{ url_for('login') }}" method="get">
+            <button type="submit">Войти</button>
+        </form>
+    {% endif %}
+{% endblock %}

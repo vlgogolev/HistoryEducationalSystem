@@ -1,0 +1,63 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Администрирование{% endblock %}
+{% block header_title %}Администрирование{% endblock %}
+{% block header_subtitle %}Пользователи вашей школы.{% endblock %}
+
+{% block content %}
+    <form method="get" action="{{ url_for('admin_index') }}" class="admin-filters" style="margin-bottom: 16px;">
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end;">
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="class_id">Класс</label>
+                <select id="class_id" name="class_id" style="width: 120px;">
+                    <option value="">— Все —</option>
+                    {% for c in classes %}
+                        <option value="{{ c.id }}" {% if class_id == c.id %}selected{% endif %}>{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="btn btn-secondary">Применить</button>
+        </div>
+    </form>
+
+    <div class="lessons-wrapper">
+        <table class="lessons-table">
+            <thead>
+                <tr>
+                    <th>Номер</th>
+                    <th>Ф.И.О.</th>
+                    <th>Класс</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ u.full_name or u.username }}</td>
+                        <td>{{ u.school_class.name if u.school_class else '—' }}</td>
+                        <td>
+                            {% if u.id != current_user.id %}
+                                <form method="post" action="{{ url_for('admin_index', class_id=class_id) }}" style="display: inline;" onsubmit="return confirm('Удалить пользователя «{{ (u.full_name or u.username) | e }}»?');">
+                                    <input type="hidden" name="action" value="delete">
+                                    <input type="hidden" name="user_id" value="{{ u.id }}">
+                                    <button type="submit" class="btn btn-secondary" style="padding: 4px 10px; font-size: 12px;">Удалить</button>
+                                </form>
+                            {% else %}
+                                <span class="muted">—</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if not users %}
+        <p class="muted">Нет пользователей по выбранным фильтрам.</p>
+    {% endif %}
+
+    <p class="muted" style="margin-top: 12px;">
+        <a class="btn btn-secondary btn-back" href="{{ url_for('menu') }}">В меню</a>
+    </p>
+{% endblock %}

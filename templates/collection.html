@@ -1,0 +1,137 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Коллекция{% endblock %}
+{% block header_title %}Коллекция карточек{% endblock %}
+{% block header_subtitle %}{% endblock %}
+
+{% block content %}
+    <div class="lessons-wrapper">
+        {% if not topic_groups %}
+            <p class="muted">В системе пока нет карточек по урокам.</p>
+        {% else %}
+            <style>
+                .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; }
+                .card-tile { border: none; border-radius: 12px; padding: 0; background: transparent; cursor: pointer; display: block; }
+                .card-tile img { width: 100%; height: 120px; object-fit: cover; border-radius: 12px; display: block; transition: box-shadow 0.2s ease; }
+                .card-tile--common img { box-shadow: 0 0 16px rgba(255, 255, 255, 0.5), 0 0 28px rgba(255, 255, 255, 0.25); }
+                .card-tile--rare img { box-shadow: 0 0 16px rgba(59, 130, 246, 0.6), 0 0 28px rgba(59, 130, 246, 0.3); }
+                .card-tile--epic img { box-shadow: 0 0 16px rgba(168, 85, 247, 0.6), 0 0 28px rgba(168, 85, 247, 0.3); }
+                .card-tile--legendary img { box-shadow: 0 0 16px rgba(234, 179, 8, 0.6), 0 0 28px rgba(234, 179, 8, 0.3); }
+                .collection-topic { margin-bottom: 28px; }
+                .collection-topic-title { font-size: 18px; margin: 0 0 12px; font-weight: 600; }
+                .collection-lesson { margin-bottom: 24px; }
+                .collection-lesson h4 { font-size: 16px; margin: 0 0 4px; font-weight: 600; }
+                .collection-lesson .lesson-stats { font-size: 13px; color: var(--text-muted); margin-bottom: 10px; }
+            </style>
+            {% for section in topic_groups %}
+                <div class="collection-topic">
+                    <h3 class="collection-topic-title">{{ section.topic.name if section.topic else section.topic_name }}</h3>
+                    {% for group in section.lesson_groups %}
+                        <section class="collection-lesson">
+                            <h4>Урок {{ group.lesson.number }}: {{ group.lesson.topic }}</h4>
+                            <p class="lesson-stats">Собрано: {{ group.cards|length }} из {{ group.total }}</p>
+                            <div class="cards-grid">
+                                {% for card in group.cards %}
+                                    <button type="button"
+                                            class="card-tile card-tile--{{ card.rarity }}"
+                                            data-title="{{ card.title }}"
+                                            data-description="{{ card.description }}"
+                                            data-image="{{ url_for('static', filename='cards/' ~ card.image_filename) }}"
+                                            data-rarity="{{ card.rarity }}">
+                                        <img src="{{ url_for('static', filename='cards/' ~ card.image_filename) }}"
+                                             alt="">
+                                    </button>
+                                {% endfor %}
+                            </div>
+                        </section>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <p class="muted" style="margin-top: 12px;">
+            <a class="btn btn-secondary btn-back" href="{{ url_for('menu') }}">В меню</a>
+        </p>
+    </div>
+
+    <div id="card-modal"
+         style="position: fixed; inset: 0; background: rgba(15,23,42,0.85); display: none; align-items: center; justify-content: center; padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(16px, env(safe-area-inset-bottom, 0px)); overflow-y: auto; box-sizing: border-box; z-index: 1000; -webkit-overflow-scrolling: touch;">
+        <div id="card-modal-inner"
+             style="background: linear-gradient(145deg, rgba(15,23,42,0.96), rgba(2,6,23,0.98)); border-radius: 16px; padding: 16px; max-width: 480px; width: 100%; margin: auto; flex-shrink: 0; border: 1px solid rgba(148,163,184,0.7); box-shadow: 0 20px 40px rgba(0,0,0,0.8);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <h2 id="card-modal-title" style="font-size: 18px; margin: 0;"></h2>
+                <button type="button"
+                        id="card-modal-close"
+                        class="btn-secondary"
+                        style="border-radius: 999px; padding: 4px 10px; font-size: 12px; width: auto;">
+                    Закрыть
+                </button>
+            </div>
+            <div style="display: flex; gap: 12px; align-items: flex-start;">
+                <div style="flex-shrink: 0;">
+                    <img id="card-modal-image"
+                         src=""
+                         alt=""
+                         style="width: 180px; height: 240px; object-fit: cover; border-radius: 10px; border: 1px solid rgba(148,163,184,0.7); display: block;">
+                    <p id="card-modal-rarity" class="muted" style="margin: 6px 0 0; font-size: 12px; text-align: center;"></p>
+                </div>
+                <div style="font-size: 13px;">
+                    <p id="card-modal-description" style="margin: 0; white-space: pre-wrap;"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            var modal = document.getElementById('card-modal');
+            if (modal && modal.parentElement !== document.body) {
+                document.body.appendChild(modal);
+            }
+            var modalInner = document.getElementById('card-modal-inner');
+            var titleEl = document.getElementById('card-modal-title');
+            var imgEl = document.getElementById('card-modal-image');
+            var descEl = document.getElementById('card-modal-description');
+            var rarityEl = document.getElementById('card-modal-rarity');
+            var closeBtn = document.getElementById('card-modal-close');
+
+            function closeModal() {
+                modal.style.display = 'none';
+            }
+
+            if (modal) {
+                modal.addEventListener('click', function(e) {
+                    if (e.target === modal) {
+                        closeModal();
+                    }
+                });
+            }
+            if (closeBtn) {
+                closeBtn.addEventListener('click', closeModal);
+            }
+
+            var tiles = document.querySelectorAll('.card-tile');
+            tiles.forEach(function(tile) {
+                tile.addEventListener('click', function() {
+                    var title = tile.getAttribute('data-title');
+                    var desc = tile.getAttribute('data-description');
+                    var img = tile.getAttribute('data-image');
+                    var rarity = tile.getAttribute('data-rarity');
+                    titleEl.textContent = title;
+                    descEl.textContent = desc;
+                    imgEl.src = img;
+                    imgEl.alt = title;
+                    var rarityText = '';
+                    if (rarity === 'common') rarityText = 'Обычная карточка';
+                    else if (rarity === 'rare') rarityText = 'Редкая карточка';
+                    else if (rarity === 'epic') rarityText = 'Эпическая карточка';
+                    else if (rarity === 'legendary') rarityText = 'Легендарная карточка';
+                    rarityEl.textContent = rarityText;
+                    modal.style.display = 'flex';
+                    modal.scrollTop = 0;
+                });
+            });
+        })();
+    </script>
+{% endblock %}
+

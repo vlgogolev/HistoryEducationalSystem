@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block title %}Тест: {{ test.name or (lesson.topic if lesson else test.id) }}{% endblock %}
+{% block header_title %}Вопросы теста: {{ test.name or (lesson.topic if lesson else 'Тест ' ~ test.id) }}{% endblock %}
+{% block header_subtitle %}{% endblock %}
+
+{% block content %}
+    <style>
+        .admin-answer-block { margin-top: 8px; }
+        .admin-answer-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+        .admin-answer-row input[type="checkbox"] { flex-shrink: 0; width: 18px; height: 18px; }
+        .admin-answer-input { flex: 1; min-width: 0; width: 100%; min-height: 42px; padding: 10px 12px; font-size: 15px; box-sizing: border-box; border-radius: 10px; border: 1px solid rgba(148,163,184,0.55); background: rgba(15,23,42,0.9); color: var(--text, #e5e7eb); }
+        .admin-answer-input::placeholder { color: #9ca3af; }
+        .admin-question-input { width: 100%; min-height: 60px; padding: 10px 12px; font-size: 15px; box-sizing: border-box; border-radius: 10px; border: 1px solid rgba(148,163,184,0.55); background: rgba(15,23,42,0.9); color: var(--text, #e5e7eb); resize: vertical; }
+        .admin-question-input::placeholder { color: #9ca3af; }
+    </style>
+    <div class="lessons-wrapper">
+        {% if topics %}
+        <h3 style="font-size: 14px; margin-top: 0;">Привязка к теме</h3>
+        <form method="post" action="{{ url_for('admin_panel_tests_test', test_id=test.id) }}" style="margin-bottom: 20px;">
+            <input type="hidden" name="action" value="update_settings">
+            <div class="form-group" style="max-width: 320px; margin-bottom: 10px;">
+                <label for="topic_id">Тема</label>
+                <select id="topic_id" name="topic_id" style="width: 100%;">
+                {% for t in topics %}
+                    <option value="{{ t.id }}" {% if test.topic_id == t.id %}selected{% endif %}>{{ t.name }}</option>
+                {% endfor %}
+                </select>
+            </div>
+            <div class="form-group" style="max-width: 220px; margin-bottom: 10px;">
+                <label for="duration_minutes">Время теста (в минутах)</label>
+                <input id="duration_minutes" type="number" name="duration_minutes" min="1" value="{{ test.duration_minutes or 30 }}" style="width: 100%;" title="Время на прохождение теста, минут">
+            </div>
+            <button type="submit" class="btn btn-secondary" style="width: auto;">Сохранить</button>
+        </form>
+        {% endif %}
+
+        <h3 style="font-size: 14px;">Добавить вопрос</h3>
+        <form method="post" action="{{ url_for('admin_panel_tests_test', test_id=test.id) }}" style="margin-bottom: 24px;">
+            <input type="hidden" name="action" value="add_question">
+            <div class="form-group">
+                <label for="question_text">Текст вопроса</label>
+                <textarea id="question_text" name="question_text" rows="2" class="admin-question-input" placeholder="Введите текст вопроса"></textarea>
+            </div>
+            <div class="form-group">
+                <label for="points">Баллы за правильный ответ</label>
+                <input type="number" id="points" name="points" min="0" value="1" style="width: 80px;">
+            </div>
+            <div class="form-group">
+                <label>Варианты ответов (введите текст и отметьте правильный)</label>
+                <div class="admin-answer-block">
+                    {% for i in range(4) %}
+                        <div class="admin-answer-row">
+                            <input type="checkbox" name="answer_correct_{{ i }}" value="1" id="add_correct_{{ i }}">
+                            <input type="text" class="admin-answer-input" name="answer_text_{{ i }}" placeholder="Вариант ответа {{ i + 1 }}">
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+            <button type="submit" class="btn btn-secondary">Добавить вопрос</button>
+        </form>
+
+        <h3 style="font-size: 14px;">Существующие вопросы</h3>
+        {% for q in questions %}
+            <div style="border: 1px solid rgba(148,163,184,0.35); border-radius: 10px; padding: 16px; margin-bottom: 16px;">
+                <form method="post" action="{{ url_for('admin_panel_tests_test', test_id=test.id) }}">
+                    <input type="hidden" name="action" value="edit_question">
+                    <input type="hidden" name="question_id" value="{{ q.id }}">
+                    <div class="form-group">
+                        <label>Вопрос</label>
+                        <textarea name="question_text" rows="2" class="admin-question-input">{{ q.question_text }}</textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Баллы за правильный ответ</label>
+                        <input type="number" name="points" min="0" value="{{ q.points|default(1) }}" style="width: 80px;">
+                    </div>
+                    <div class="form-group">
+                        <label>Варианты ответов (можно редактировать и добавить новые внизу; отметьте правильный)</label>
+                        <div class="admin-answer-block">
+                            {% for ans in q.answers %}
+                                <div class="admin-answer-row">
+                                    <input type="checkbox" name="answer_correct_{{ ans.id }}" value="1" {% if ans.is_correct %}checked{% endif %}>
+                                    <input type="text" class="admin-answer-input" name="answer_text_{{ ans.id }}" value="{{ ans.answer_text }}" placeholder="Текст варианта ответа">
+                                </div>
+                            {% endfor %}
+                            <p class="muted" style="margin: 8px 0 4px; font-size: 12px;">Добавить варианты (заполните и сохраните):</p>
+                            {% for i in range(3) %}
+                                <div class="admin-answer-row">
+                                    <input type="checkbox" name="answer_correct_new_{{ i }}" value="1">
+                                    <input type="text" class="admin-answer-input" name="answer_text_new_{{ i }}" placeholder="Новый вариант ответа">
+                                </div>
+                            {% endfor %}
+                        </div>
+                        {% if not q.answers %}
+                            <p class="muted" style="margin: 4px 0;">Нет вариантов ответа. Введите их в полях «Новый вариант ответа» ниже и нажмите «Сохранить».</p>
+                        {% endif %}
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <button type="submit" class="btn btn-secondary" style="width: auto;">Сохранить</button>
+                        <form method="post" action="{{ url_for('admin_panel_tests_test', test_id=test.id) }}" style="display: inline;" onsubmit="return confirm('Удалить этот вопрос?');">
+                            <input type="hidden" name="action" value="delete_question">
+                            <input type="hidden" name="question_id" value="{{ q.id }}">
+                            <button type="submit" class="btn btn-secondary" style="width: auto;">Удалить вопрос</button>
+                        </form>
+                    </div>
+                </form>
+            </div>
+        {% else %}
+            <p class="muted">Нет вопросов. Добавьте первый выше.</p>
+        {% endfor %}
+
+        <p class="muted" style="margin-top: 16px;">
+            <a href="{{ url_for('admin_panel_tests') }}">К списку тестов</a>
+        </p>
+    </div>
+{% endblock %}

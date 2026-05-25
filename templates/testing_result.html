@@ -1,0 +1,68 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Результат: {{ test.name or (lesson.topic if lesson else 'Тест') }}{% endblock %}
+{% block header_title %}Результат теста{% endblock %}
+{% block header_subtitle %}{{ test.name or (lesson.topic if lesson else 'Тест') }}{% endblock %}
+
+{% block content %}
+    {% if new_achievements or new_card %}
+        <div class="toasts-container" id="toasts-container">
+            {% if new_achievements %}
+                <div class="achievement-toast" id="achievement-toast">
+                    {% for name in new_achievements %}
+                        <p>Поздравляю! Вы получили достижение: <strong>{{ name }}</strong></p>
+                    {% endfor %}
+                </div>
+            {% endif %}
+            {% if new_card %}
+                <div class="card-toast" id="card-toast">
+                    Поздравляем! Вы получили карточку «{{ new_card.title }}»
+                </div>
+            {% endif %}
+        </div>
+        <script>
+            (function() {
+                var container = document.getElementById('toasts-container');
+                var achievementToast = document.getElementById('achievement-toast');
+                var cardToast = document.getElementById('card-toast');
+                function hideAndRemove(el, hideClass) {
+                    if (!el) return;
+                    el.classList.add(hideClass);
+                    setTimeout(function() { el.remove(); if (container && !container.children.length) container.remove(); }, 500);
+                }
+                setTimeout(function() {
+                    hideAndRemove(achievementToast, 'achievement-toast--hidden');
+                    hideAndRemove(cardToast, 'card-toast--hidden');
+                }, 15000);
+            })();
+        </script>
+    {% endif %}
+
+    <div class="quiz-result">
+        <p class="quiz-result-score">
+            Правильных ответов: <strong>{{ correct }}</strong> из <strong>{{ total }}</strong>
+        </p>
+        <p class="muted">Баллы: {{ earned_points }} из {{ total_points }}</p>
+        {% if total_points > 0 %}
+            <p class="muted">Процент: {{ (result_percent) | round | int }}%</p>
+        {% endif %}
+        <p class="muted">Время на тест: <strong>{{ time_minutes }}</strong> мин.</p>
+    </div>
+
+    {% if wrong_questions %}
+        <div class="wrong-questions" style="margin-top: 16px;">
+            <p class="quiz-question-text" style="margin-bottom: 8px;">Вопросы, на которые даны неверные ответы:</p>
+            <ul class="quiz-answers" style="list-style: none; padding-left: 0;">
+                {% for q in wrong_questions %}
+                    <li style="margin-bottom: 8px; padding: 8px; border-left: 3px solid rgba(239, 68, 68, 0.6); background: rgba(127, 29, 29, 0.2); border-radius: 6px;">{{ q.question_text }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+
+    <p class="muted" style="margin-top: 12px;">
+        <a href="{{ url_for('testing_quiz', test_id=test.id) }}">Пройти тест ещё раз</a> ·
+        <a href="{{ url_for('testing') }}">К списку тестов</a> ·
+        <a class="btn btn-secondary btn-back" href="{{ url_for('menu') }}">В меню</a>
+    </p>
+{% endblock %}

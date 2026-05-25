@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}Новелла: {{ lesson.topic }}{% endblock %}
+{% block header_title %}Сцены новеллы{% endblock %}
+{% block header_subtitle %}{{ lesson.topic }} (урок № {{ lesson.number }}){% endblock %}
+
+{% block content %}
+    <style>
+        .admin-question-input {
+            width: 100%;
+            min-height: 60px;
+            padding: 10px 12px;
+            font-size: 15px;
+            box-sizing: border-box;
+            border-radius: 10px;
+            border: 1px solid rgba(148,163,184,0.55);
+            background: rgba(15,23,42,0.9);
+            color: var(--text, #e5e7eb);
+            resize: vertical;
+        }
+        .admin-question-input::placeholder { color: #9ca3af; }
+    </style>
+    <div class="lessons-wrapper">
+        <p style="margin-bottom: 12px;">
+            <a class="btn btn-secondary" href="{{ url_for('admin_panel_lessons') }}">К урокам</a>
+            <a class="btn btn-secondary" href="{{ url_for('admin_panel_lesson_edit', lesson_id=lesson.id) }}">Редактировать урок</a>
+            <a class="btn btn-secondary" href="{{ url_for('admin_panel_novel') }}">Материалы уроков</a>
+        </p>
+        <p class="muted" style="margin-bottom: 16px;">
+            Фон и спрайты выбираются из справочников (описание задаётся при загрузке файла). Для каждой сцены укажите краткое наименование — оно используется при выборе перехода к следующей сцене.
+        </p>
+
+        <h3 style="margin-top: 0.5rem;">Существующие сцены</h3>
+        {% if scenes %}
+            <table class="lessons-table">
+                <thead>
+                    <tr>
+                        <th>Порядок</th>
+                        <th>Краткое имя</th>
+                        <th>Фон / спрайты</th>
+                        <th>Текст (начало)</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sc in scenes %}
+                        <tr>
+                            <td>{{ sc.order_index }}</td>
+                            <td>{{ sc.short_name }}</td>
+                            <td>
+                                {% if sc.novel_background %}{{ sc.novel_background.description[:24] }}{% if sc.novel_background.description|length > 24 %}…{% endif %}{% else %}—{% endif %}
+                                <span class="muted"> / </span>
+                                {% if sc.sprite_left %}Л: {{ sc.sprite_left.description[:16] }}…{% else %}—{% endif %}
+                                <span class="muted"> · </span>
+                                {% if sc.sprite_right %}П: {{ sc.sprite_right.description[:16] }}…{% else %}—{% endif %}
+                            </td>
+                            <td>{{ sc.narrative_text[:60] }}{% if sc.narrative_text|length > 60 %}…{% endif %}</td>
+                            <td>
+                                <a href="{{ url_for('admin_panel_lesson_novel_scene', lesson_id=lesson.id, scene_id=sc.id) }}">Редактировать</a>
+                                <form method="post" style="display: inline; margin-left: 8px;" onsubmit="return confirm('Удалить сцену?');">
+                                    <input type="hidden" name="action" value="delete_scene">
+                                    <input type="hidden" name="scene_id" value="{{ sc.id }}">
+                                    <button type="submit" class="btn-secondary" style="padding: 4px 10px;">Удалить</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="muted">Сцен пока нет — добавьте первую ниже.</p>
+        {% endif %}
+
+        <h3 style="margin-top: 1.25rem;">Добавить сцену</h3>
+        <form method="post" class="card" style="padding: 16px; margin-top: 8px;">
+            <input type="hidden" name="action" value="add_scene">
+            <p>
+                <label for="short_name">Краткое наименование (для выбора перехода)</label><br>
+                <input type="text" id="short_name" name="short_name" required style="width: 100%; max-width: 480px; margin-top: 6px; box-sizing: border-box;">
+            </p>
+            <p>
+                <label for="narrative_text">Текст сцены</label><br>
+                <textarea id="narrative_text" name="narrative_text" rows="5" required class="admin-question-input" style="margin-top: 6px;"></textarea>
+            </p>
+            <p>
+                <label for="novel_background_id">Фон</label><br>
+                <select id="novel_background_id" name="novel_background_id" style="margin-top: 6px; width: 100%; max-width: 520px;">
+                    <option value="">— без фона —</option>
+                    {% for b in backgrounds %}
+                        <option value="{{ b.id }}">{{ b.description }}</option>
+                    {% endfor %}
+                </select>
+            </p>
+            <p>
+                <label for="novel_sprite_left_id">Спрайт слева</label><br>
+                <select id="novel_sprite_left_id" name="novel_sprite_left_id" style="margin-top: 6px; width: 100%; max-width: 520px;">
+                    <option value="">— нет —</option>
+                    {% for sp in sprites %}
+                        <option value="{{ sp.id }}">{{ sp.description }}</option>
+                    {% endfor %}
+                </select>
+            </p>
+            <p>
+                <label for="novel_sprite_right_id">Спрайт справа</label><br>
+                <select id="novel_sprite_right_id" name="novel_sprite_right_id" style="margin-top: 6px; width: 100%; max-width: 520px;">
+                    <option value="">— нет —</option>
+                    {% for sp in sprites %}
+                        <option value="{{ sp.id }}">{{ sp.description }}</option>
+                    {% endfor %}
+                </select>
+            </p>
+            {% if not backgrounds or not sprites %}
+                <p class="muted">Сначала добавьте хотя бы один фон и спрайт в разделе «Материалы уроков».</p>
+            {% endif %}
+            <button type="submit" class="btn">Добавить сцену</button>
+        </form>
+    </div>
+{% endblock %}

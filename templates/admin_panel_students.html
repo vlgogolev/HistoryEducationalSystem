@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Управление учениками{% endblock %}
+{% block header_title %}Ученики всех школ{% endblock %}
+{% block header_subtitle %}Просмотр и удаление учётных записей учеников.{% endblock %}
+
+{% block content %}
+    <div class="lessons-wrapper">
+        <table class="lessons-table">
+            <thead>
+                <tr>
+                    <th>№</th>
+                    <th>Ф.И.О. / Логин</th>
+                    <th>Школа</th>
+                    <th>Класс</th>
+                    <th>Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ u.full_name or u.username }}</td>
+                        <td>{{ u.school.name if u.school else '—' }}</td>
+                        <td>{{ u.school_class.name if u.school_class else '—' }}</td>
+                        <td>
+                            {% if u.id != current_user.id %}
+                                <form method="post" action="{{ url_for('admin_panel_students') }}" style="display: inline;" onsubmit="return confirm('Удалить пользователя «{{ (u.full_name or u.username) | e }}»?');">
+                                    <input type="hidden" name="action" value="delete">
+                                    <input type="hidden" name="user_id" value="{{ u.id }}">
+                                    <button type="submit" class="btn btn-secondary" style="padding: 4px 10px; font-size: 12px;">Удалить</button>
+                                </form>
+                            {% else %}
+                                <span class="muted">—</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="5">Нет учеников.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <p class="muted" style="margin-top: 12px;">
+            <a class="btn btn-secondary btn-back" href="{{ url_for('admin_panel') }}" style="width: auto;">На панель администратора</a>
+        </p>
+    </div>
+{% endblock %}

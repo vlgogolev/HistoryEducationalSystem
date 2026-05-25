@@ -1,0 +1,71 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Профиль{% endblock %}
+
+{% block card_header %}
+    <div class="card-header" style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px;">
+        <h1 class="card-title" style="margin: 0;">Профиль пользователя</h1>
+        <span style="font-size: 14px; color: var(--text-muted); white-space: nowrap;">Баллы: {{ total_points }}</span>
+    </div>
+{% endblock %}
+
+{% block header_title %}Профиль пользователя{% endblock %}
+{% block header_subtitle %}Здесь отображается информация о вашей учётной записи.{% endblock %}
+
+{% block content %}
+    <div class="form-group">
+        <label>Имя пользователя</label>
+        <input type="text" value="{{ user.username }}" readonly>
+    </div>
+
+    <form action="{{ url_for('profile') }}" method="post">
+        <div class="form-group">
+            <label for="full_name">Ф.И.О.</label>
+            <input type="text" id="full_name" value="{{ user.full_name or '' }}" placeholder="Фамилия Имя Отчество" readonly>
+        </div>
+
+        <div class="form-group">
+            <label for="curator_region_id">Регион</label>
+            <select id="curator_region_id" name="curator_region_id" {% if not can_edit %}disabled{% endif %}>
+                <option value="">Не выбран</option>
+                {% for region in regions %}
+                    <option value="{{ region.id }}" {% if user.curator_region_id == region.id %}selected{% endif %}>
+                        {{ region.name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="school_id">Школа</label>
+            <select id="school_id" name="school_id" {% if not can_edit %}disabled{% endif %}>
+                <option value="">Не выбрана</option>
+                {% for s in schools %}
+                    <option value="{{ s.id }}" data-region-id="{{ s.region_id or '' }}" {% if user.school_id == s.id %}selected{% endif %}>
+                        {{ s.name }}{% if s.region %} ({{ s.region.name }}){% endif %}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="class_id">Класс</label>
+            <select id="class_id" name="class_id" {% if not can_edit %}disabled{% endif %}>
+                <option value="">Не выбран</option>
+                {% for c in classes %}
+                    <option value="{{ c.id }}" {% if user.class_id == c.id %}selected{% endif %}>
+                        {{ c.name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        {% if can_edit %}
+            <button type="submit">Сохранить</button>
+        {% endif %}
+    </form>
+
+    <p style="margin-top: 12px;">
+        <a class="btn btn-secondary btn-back" href="{{ url_for('menu') }}">В меню</a>
+    </p>
+{% endblock %}

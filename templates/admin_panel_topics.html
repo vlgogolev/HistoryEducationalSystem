@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Управление темами{% endblock %}
+{% block header_title %}Управление темами{% endblock %}
+{% block header_subtitle %}{% endblock %}
+
+{% block content %}
+    <div class="lessons-wrapper">
+        <h3 style="margin-top: 0;">Добавить тему</h3>
+        <form method="post" action="{{ url_for('admin_panel_topics') }}" style="margin-bottom: 24px;">
+            <input type="hidden" name="action" value="add">
+            <div class="form-group" style="display: flex; gap: 8px; align-items: flex-end;">
+                <div style="flex: 1;">
+                    <label for="name">Название темы</label>
+                    <input type="text" id="name" name="name" required placeholder="Название темы" style="width: 100%;">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: auto; padding: 6px 14px; white-space: nowrap;">Добавить</button>
+            </div>
+        </form>
+
+        <h3>Список тем</h3>
+        <table class="lessons-table">
+            <thead>
+                <tr>
+                    <th>№</th>
+                    <th>Название</th>
+                    <th>Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in topics %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ t.name }}</td>
+                        <td>
+                            <form method="post" action="{{ url_for('admin_panel_topics') }}" style="display: inline;">
+                                <input type="hidden" name="action" value="edit">
+                                <input type="hidden" name="topic_id" value="{{ t.id }}">
+                                <input type="text" name="name" value="{{ t.name }}" style="width: 420px; margin-right: 6px;" required>
+                                <button type="submit" class="btn btn-secondary" style="padding: 4px 10px;">Изменить</button>
+                            </form>
+                            <form method="post" action="{{ url_for('admin_panel_topics') }}" style="display: inline;" onsubmit="return confirm('Удалить тему «{{ t.name | e }}»? Будут удалены все связанные уроки и тесты.');">
+                                <input type="hidden" name="action" value="delete">
+                                <input type="hidden" name="topic_id" value="{{ t.id }}">
+                                <button type="submit" class="btn btn-secondary" style="padding: 4px 10px;">Удалить</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="3">Нет тем.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <p class="muted" style="margin-top: 12px;">
+            {% if current_user.is_teacher and not current_user.is_admin %}
+                <a href="{{ url_for('teacher_training_manage') }}">Управление обучением</a>
+            {% else %}
+                <a class="btn btn-secondary btn-back" href="{{ url_for('admin_panel') }}" style="width: auto;">На панель администратора</a>
+            {% endif %}
+        </p>
+    </div>
+{% endblock %}

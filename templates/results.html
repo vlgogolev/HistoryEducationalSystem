@@ -1,0 +1,176 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Результаты{% endblock %}
+{% block header_title %}Результаты{% endblock %}
+{% block header_subtitle %}{% if teacher_view %}Сводная статистика по ученикам школы.{% endif %}{% endblock %}
+
+{% block content %}
+    <style>
+        .results-table-fixed {
+            table-layout: fixed;
+            width: 100%;
+        }
+        .results-table-fixed th,
+        .results-table-fixed td {
+            vertical-align: middle;
+        }
+    </style>
+    <div class="lessons-wrapper">
+        {% if teacher_view %}
+            <form method="get" action="{{ url_for('results') }}" class="filter-form" style="margin-bottom: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <label for="class_id" style="margin-bottom: 0;">Фильтр по классу:</label>
+                    <select id="class_id" name="class_id" onchange="this.form.submit()" style="width: 120px;">
+                        <option value="">Все классы</option>
+                        {% for c in classes %}
+                            <option value="{{ c.id }}" {% if class_id == c.id %}selected{% endif %}>{{ c.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <label for="student_id" style="margin-bottom: 0;">Фильтр по ученику:</label>
+                    <select id="student_id" name="student_id" onchange="this.form.submit()" style="width: 220px;">
+                        <option value="">Все ученики</option>
+                        {% for s in students|default([]) %}
+                            <option value="{{ s.id }}" {% if student_id == s.id %}selected{% endif %}>{{ s.full_name or s.username }}{% if s.school_class %} ({{ s.school_class.name }}){% endif %}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </form>
+
+            {% if teacher_student_filter and selected_student %}
+                <p class="muted" style="margin: 0 0 12px;">Результаты ученика: <strong>{{ selected_student.full_name or selected_student.username }}</strong></p>
+            {% endif %}
+
+            {% for g in topic_groups %}
+                {% if teacher_student_filter %}
+                    <h3 style="margin-top: 1rem; margin-bottom: 0.3rem;">{{ g.topic_name }}</h3>
+                    <p class="muted" style="margin: 0 0 8px;">Баллы по теме: <strong>{{ g.topic_points }} из {{ g.topic_max_points }}</strong></p>
+                    <table class="lessons-table results-table-fixed">
+                        <colgroup>
+                            <col style="width: 10%;">
+                            <col style="width: 34%;">
+                            <col style="width: 16%;">
+                            <col style="width: 14%;">
+                            <col style="width: 14%;">
+                            <col style="width: 12%;">
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                <th>№ / Тест</th>
+                                <th>Наименование</th>
+                                <th>Лучший результат, %</th>
+                                <th>Время, минут</th>
+                                <th>Общее время</th>
+                                <th>Баллы</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for r in g.rows %}
+                                <tr>
+                                    <td>{% if r.lesson %}{{ r.lesson.number }}{% else %}{{ r.test.id }}{% endif %}</td>
+                                    <td>{% if r.lesson %}{{ r.lesson.topic }}{% else %}{{ r.test.name or ('Тест ' ~ r.test.id) }}{% endif %}</td>
+                                    <td>{% if r.best_result is not none %}{{ r.best_result }}%{% else %}—{% endif %}</td>
+                                    <td>{% if r.best_time is not none %}{{ r.best_time }} мин{% else %}—{% endif %}</td>
+                                    <td>{{ r.total_time }} мин</td>
+                                    <td>{{ r.points }} из {{ r.max_points }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <h3 style="margin-top: 1rem; margin-bottom: 0.3rem;">{{ g.topic_name }}</h3>
+                    <table class="lessons-table">
+                        <thead>
+                            <tr>
+                                <th>№ / Тест</th>
+                                <th>Наименование</th>
+                                <th>Ученики</th>
+                                <th>Средний результат</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for r in g.rows %}
+                                <tr>
+                                    <td>{% if r.lesson %}{{ r.lesson.number }}{% else %}{{ r.test.id }}{% endif %}</td>
+                                    <td>{% if r.lesson %}{{ r.lesson.topic }}{% else %}{{ r.test.name or ('Тест ' ~ r.test.id) }}{% endif %}</td>
+                                    <td>{{ r.students_count }}</td>
+                                    <td>
+                                        {% if r.avg_result is not none %}
+                                            <a href="{{ url_for('results_test_detail', test_id=r.test.id, **({'class_id': class_id} if class_id else {})) }}">{{ r.avg_result }}%</a>
+                                        {% else %}
+                                            —
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% endif %}
+            {% endfor %}
+            {% if teacher_student_filter %}
+                <table class="lessons-table" style="margin-top: 8px;">
+                    <tfoot>
+                        <tr>
+                            <th>Итого времени</th>
+                            <th>{{ total_time_sum }} мин</th>
+                            <th>Итого баллов</th>
+                            <th>{{ total_points }} из {{ total_questions_all }}</th>
+                        </tr>
+                    </tfoot>
+                </table>
+            {% endif %}
+        {% else %}
+            {% for g in topic_groups %}
+                <h3 style="margin-top: 1rem; margin-bottom: 0.3rem;">{{ g.topic_name }}</h3>
+                <p class="muted" style="margin: 0 0 8px;">Баллы по теме: <strong>{{ g.topic_points }} из {{ g.topic_max_points }}</strong></p>
+                <table class="lessons-table results-table-fixed">
+                    <colgroup>
+                        <col style="width: 10%;">
+                        <col style="width: 34%;">
+                        <col style="width: 16%;">
+                        <col style="width: 14%;">
+                        <col style="width: 14%;">
+                        <col style="width: 12%;">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th>№ / Тест</th>
+                            <th>Наименование</th>
+                            <th>Лучший результат, %</th>
+                            <th>Время, минут</th>
+                            <th>Общее время</th>
+                            <th>Баллы</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in g.rows %}
+                            <tr>
+                                <td>{% if r.lesson %}{{ r.lesson.number }}{% else %}{{ r.test.id }}{% endif %}</td>
+                                <td>{% if r.lesson %}{{ r.lesson.topic }}{% else %}{{ r.test.name or ('Тест ' ~ r.test.id) }}{% endif %}</td>
+                                <td>{% if r.best_result is not none %}{{ r.best_result }}%{% else %}—{% endif %}</td>
+                                <td>{% if r.best_time is not none %}{{ r.best_time }} мин{% else %}—{% endif %}</td>
+                                <td>{{ r.total_time }} мин</td>
+                                <td>{{ r.points }} из {{ r.max_points }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% endfor %}
+            <table class="lessons-table" style="margin-top: 8px;">
+                <tfoot>
+                    <tr>
+                        <th>Итого времени</th>
+                        <th>{{ total_time_sum }} мин</th>
+                        <th>Итого баллов</th>
+                        <th>{{ total_points }} из {{ total_questions_all }}</th>
+                    </tr>
+                </tfoot>
+            </table>
+        {% endif %}
+
+        <p class="muted" style="margin-top: 12px;">
+            <a class="btn btn-secondary btn-back" href="{{ url_for('menu') }}">В меню</a>
+        </p>
+    </div>
+{% endblock %}

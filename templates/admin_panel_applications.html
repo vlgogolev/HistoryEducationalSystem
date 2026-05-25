@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block title %}Обработка заявок{% endblock %}
+{% block header_title %}Обработка заявок{% endblock %}
+{% block header_subtitle %}{% endblock %}
+
+{% block content %}
+    <div class="lessons-wrapper">
+        <h3 style="margin-top: 0;">Заявки</h3>
+        {% if not has_curated_regions %}
+            <p class="muted" style="margin-bottom: 12px;">
+                У вас не настроены курируемые регионы — список заявок пуст. Добавьте регионы в разделе
+                <a href="{{ url_for('admin_panel_curated_regions') }}">«Курируемые регионы»</a>.
+            </p>
+        {% endif %}
+        <table class="lessons-table">
+            <thead>
+                <tr>
+                    <th>№</th>
+                    <th>Дата</th>
+                    <th>Учитель</th>
+                    <th>Школа</th>
+                    <th>Строк</th>
+                    <th>Статус</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in applications %}
+                    <tr>
+                        <td>{{ a.id }}</td>
+                        <td>{{ a.created_at.strftime("%d.%m.%Y %H:%M") if a.created_at else "—" }}</td>
+                        <td>{{ a.teacher.full_name or a.teacher.username }}</td>
+                        <td>{{ a.school.name if a.school else "—" }}</td>
+                        <td>{{ a.items|length }}</td>
+                        <td>
+                            {% if a.returned_at %}
+                                <span class="muted">возвращена учителю</span>
+                            {% elif a.sent_to_teacher_at %}
+                                <span class="muted">отправлена учителю</span>
+                            {% elif a.processed_at %}
+                                <span class="muted">обработана</span>
+                            {% else %}
+                                <strong>ожидает</strong>
+                            {% endif %}
+                        </td>
+                        <td style="text-align: right;">
+                            <a class="btn btn-secondary" href="{{ url_for('admin_panel_applications', application_id=a.id) }}" style="width: auto; padding: 4px 10px; font-size: 12px;">Открыть</a>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="7">Заявок пока нет.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        {% if current %}
+            <h3 style="margin-top: 26px;">Заявка №{{ current.id }}</h3>
+            <div class="muted" style="margin-bottom: 10px;">
+                Учитель: <strong>{{ current.teacher.full_name or current.teacher.username }}</strong>,
+                школа: <strong>{{ current.school.name if current.school else "—" }}</strong>
+                {% if current.processed_at %}
+                    , обработана: <strong>{{ current.processed_at.strftime("%d.%m.%Y %H:%M") }}</strong>
+                {% endif %}
+                {% if current.returned_at %}
+                    , возвращена: <strong>{{ current.returned_at.strftime("%d.%m.%Y %H:%M") }}</strong>
+                {% endif %}
+                {% if current.sent_to_teacher_at %}
+                    , отправлена учителю: <strong>{{ current.sent_to_teacher_at.strftime("%d.%m.%Y %H:%M") }}</strong>
+                {% endif %}
+            </div>
+            {% if current.returned_at and current.return_comment %}
+                <div class="muted" style="margin-bottom: 10px; color: #f97373;">
+                    Комментарий админа: {{ current.return_comment }}
+                </div>
+            {% endif %}
+
+            <table class="lessons-table">
+                <thead>
+                    <tr>
+                        <th>№</th>
+                        <th>Ф.И.О.</th>
+                        <th>Класс</th>
+                        <th>Логин</th>
+                        <th>Пароль</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for it in current.items %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td>{{ it.student_full_name }}</td>
+                            <td>{{ it.class_name }}</td>
+                            <td>{{ it.generated_username or "—" }}</td>
+                            <td>{{ it.generated_password or "—" }}</td>
+                            <td>
+                                {% if it.created_user_id %}
+                                    <span class="muted">создан</span>
+                                {% else %}
+                                    <span class="muted">—</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            {% if not current.processed_at %}
+                <div style="margin-top: 12px;">
+                    <div style="display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap;">
+                    <form method="post" action="{{ url_for('admin_panel_applications', application_id=current.id) }}" onsubmit="return confirm('Создать учётные записи по этой заявке? Логины и пароли будут сгенерированы автоматически.');" style="margin: 0;">
+                        <input type="hidden" name="action" value="process">
+                        <input type="hidden" name="application_id" value="{{ current.id }}">
+                        <button type="submit" class="btn btn-primary" style="width: auto;">Создать учётные записи</button>
+                    </form>
+                    <form id="return_to_teacher_form" method="post" action="{{ url_for('admin_panel_applications', application_id=current.id) }}" style="margin: 0;">
+                        <input type="hidden" name="action" value="return_to_teacher">
+                        <input type="hidden" name="application_id" value="{{ current.id }}">
+                        <button type="submit" class="btn btn-secondary" style="width: auto;">Вернуть заявку учителю</button>
+                    </form>
+                    </div>
+                    <div style="margin-top: 10px; width: 100%;">
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label for="return_comment">Комментарий учителю</label>
+                            <input id="return_comment" type="text" name="return_comment" form="return_to_teacher_form" placeholder="Например: проверьте корректность ФИО" required style="width: 100%;">
+                        </div>
+                    </div>
+                </div>
+            {% else %}
+                {% if not current.sent_to_teacher_at %}
+                    <form method="post" action="{{ url_for('admin_panel_applications', application_id=current.id) }}" onsubmit="return confirm('Отправить учителю список учеников с логинами и паролями?');" style="margin-top: 12px;">
+                        <input type="hidden" name="action" value="send_to_teacher">
+                        <input type="hidden" name="application_id" value="{{ current.id }}">
+                        <button type="submit" class="btn btn-primary" style="width: auto;">Отправить учителю</button>
+                    </form>
+                {% else %}
+                    <p class="muted" style="margin-top: 10px;">Список уже отправлен учителю.</p>
+                {% endif %}
+            {% endif %}
+        {% endif %}
+    </div>
+{% endblock %}
+

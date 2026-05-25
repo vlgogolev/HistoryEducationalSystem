@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}Управление тестами{% endblock %}
+{% block header_title %}Управление тестами{% endblock %}
+{% block header_subtitle %}{% endblock %}
+
+{% block content %}
+    <div class="lessons-wrapper">
+        <h3 style="margin-top: 0;">Добавить тест</h3>
+        <form method="post" action="{{ url_for('admin_panel_tests') }}" style="margin-bottom: 24px;">
+            <input type="hidden" name="action" value="add_test">
+            <div class="form-group" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end;">
+                <div>
+                    <label for="topic_id">Тема</label>
+                    <select id="topic_id" name="topic_id" required>
+                        <option value="">— Выберите тему —</option>
+                        {% for t in topics %}
+                            <option value="{{ t.id }}">{{ t.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label for="name">Название теста (необязательно)</label>
+                    <input type="text" id="name" name="name" placeholder="Например: Итоговый тест">
+                </div>
+                <button type="submit" class="btn btn-primary">Добавить тест</button>
+            </div>
+        </form>
+
+        <h3>Тесты по темам</h3>
+        {% for topic in topics %}
+            <h4 style="margin-top: 1rem;">{{ topic.name }}</h4>
+            <table class="lessons-table">
+                <thead>
+                    <tr>
+                        <th>Тест</th>
+                        <th>Вопросов</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for test in topic.tests %}
+                        <tr>
+                            <td>{{ test.name or ('Тест ' ~ test.id) }}</td>
+                            <td>{{ test.questions|length }}</td>
+                            <td>
+                                <a class="menu-link" href="{{ url_for('admin_panel_tests_test', test_id=test.id) }}" style="display: inline-block;">Управление вопросами / привязка к теме</a>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="3" class="muted">В этой теме нет тестов.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="muted">Нет тем. Сначала добавьте темы в разделе «Управление темами».</p>
+        {% endfor %}
+        <p class="muted" style="margin-top: 12px;">
+            {% if current_user.is_teacher and not current_user.is_admin %}
+                <a href="{{ url_for('teacher_training_manage') }}">Управление обучением</a>
+            {% else %}
+                <a class="btn btn-secondary btn-back" href="{{ url_for('admin_panel') }}" style="width: auto;">На панель администратора</a>
+            {% endif %}
+        </p>
+    </div>
+{% endblock %}

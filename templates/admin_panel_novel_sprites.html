@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Спрайты новеллы{% endblock %}
+{% block header_title %}Спрайты интерактивной новеллы{% endblock %}
+{% block header_subtitle %}Файлы и описания для выбора в сценах.{% endblock %}
+
+{% block content %}
+    <div class="lessons-wrapper">
+        <p style="margin-bottom: 12px;">
+            {% if current_user.is_teacher and not current_user.is_admin %}
+                <a class="btn btn-secondary" href="{{ url_for('teacher_training_manage') }}">Управление обучением</a>
+            {% else %}
+                <a class="btn btn-secondary btn-back" href="{{ url_for('admin_panel') }}" style="width: auto;">На панель администратора</a>
+            {% endif %}
+        </p>
+
+        <h3 style="margin-top: 0.5rem;">Добавить спрайт</h3>
+        <form method="post" enctype="multipart/form-data" class="card" style="padding: 16px; margin-bottom: 20px;">
+            <input type="hidden" name="action" value="add">
+            <p>
+                <label for="description">Описание (показывается при выборе в сцене)</label><br>
+                <input type="text" id="description" name="description" style="width: 100%; max-width: 480px; margin-top: 6px; box-sizing: border-box;">
+            </p>
+            <p>
+                <label for="file">Файл изображения</label><br>
+                <input type="file" id="file" name="file" accept=".png,.jpg,.jpeg,.webp,.gif" style="margin-top: 6px;">
+            </p>
+            <button type="submit" class="btn">Загрузить</button>
+        </form>
+
+        <h3>Список спрайтов</h3>
+        {% if sprites %}
+            <table class="lessons-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Описание</th>
+                        <th>Файл</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in sprites %}
+                        <tr>
+                            <td>{{ s.id }}</td>
+                            <td>{{ s.description }}</td>
+                            <td><code style="font-size: 12px;">{{ s.filename }}</code></td>
+                            <td>
+                                <form method="post" onsubmit="return confirm('Удалить этот спрайт?');">
+                                    <input type="hidden" name="action" value="delete">
+                                    <input type="hidden" name="id" value="{{ s.id }}">
+                                    <button type="submit" class="btn-secondary" style="padding: 4px 10px;">Удалить</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="muted">Спрайтов пока нет.</p>
+        {% endif %}
+    </div>
+{% endblock %}

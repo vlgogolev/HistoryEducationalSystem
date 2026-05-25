@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+
+{% block shell_class %} shell--novel{% endblock %}
+
+{% block card_class %}novel-playing{% endblock %}
+
+{% block header_nav %}{% endblock %}
+
+{% block title %}Новелла: {{ lesson.topic }}{% endblock %}
+
+{% block card_header %}
+<div class="card-header novel-page-header">
+    <h1 class="card-title novel-page-toolbar">
+        <span class="novel-tb">
+            <span class="novel-tb-left">{{ lesson.topic }}</span>
+            <span class="novel-tb-right">
+                <a class="btn btn-secondary" href="{{ url_for('training') }}">К списку уроков</a>
+            </span>
+        </span>
+    </h1>
+</div>
+{% endblock %}
+
+{% block content %}
+<style>
+    .shell.shell--novel header {
+        margin-bottom: 8px;
+    }
+    .card.novel-playing {
+        padding-top: 12px;
+        padding-bottom: 16px;
+    }
+    .novel-page-header {
+        margin-bottom: 10px;
+    }
+    .novel-page-header .card-title {
+        margin: 0;
+        font-size: inherit;
+        font-weight: inherit;
+        width: 100%;
+        line-height: 1.2;
+    }
+    .novel-page-toolbar {
+        display: block;
+        width: 100%;
+    }
+    .novel-tb {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        width: 100%;
+        gap: 4px 10px;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.25;
+    }
+    .novel-tb-left {
+        text-align: left;
+        min-width: 0;
+        word-break: break-word;
+        justify-self: start;
+    }
+    .novel-tb-right {
+        text-align: right;
+        justify-self: end;
+    }
+    .novel-page-header .novel-tb-right .btn {
+        padding: 4px 10px;
+        font-size: 12px;
+        line-height: 1.2;
+    }
+    .novel-stage {
+        border-radius: 14px;
+        overflow: hidden;
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        background: #020617;
+    }
+    .novel-visual {
+        position: relative;
+        min-height: 280px;
+        background: linear-gradient(165deg, #1e293b 0%, #0f172a 50%, #020617 100%);
+    }
+    .novel-bg-layer {
+        position: absolute;
+        inset: 0;
+        background-size: cover;
+        background-position: center;
+        opacity: 0.92;
+    }
+    .novel-bg-fallback {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(ellipse at 50% 20%, rgba(56, 189, 248, 0.15) 0%, transparent 55%),
+                    linear-gradient(180deg, #1e293b 0%, #020617 100%);
+    }
+    .novel-sprite-wrap {
+        position: absolute;
+        bottom: 0;
+        max-width: 42%;
+        max-height: 72%;
+        pointer-events: none;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+    }
+    .novel-sprite-wrap--left {
+        left: 4%;
+        right: auto;
+    }
+    .novel-sprite-wrap--right {
+        right: 4%;
+        left: auto;
+    }
+    .novel-sprite-wrap img {
+        max-height: 240px;
+        width: auto;
+        object-fit: contain;
+        filter: drop-shadow(0 8px 24px rgba(0,0,0,0.5));
+    }
+    .novel-dialog {
+        position: relative;
+        margin-top: 0;
+        padding: 22px 24px 18px;
+        background: rgba(15, 23, 42, 0.92);
+        border-top: 1px solid rgba(148, 163, 184, 0.2);
+        border-radius: 0 0 14px 14px;
+        min-height: 120px;
+    }
+    .novel-dialog p {
+        margin: 0 0 16px;
+        line-height: 1.78;
+        font-size: 16px;
+        letter-spacing: 0.1px;
+        color: #e8eef8;
+        white-space: pre-wrap;
+        text-wrap: pretty;
+    }
+    .novel-choices {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    .novel-choices form {
+        margin: 0;
+    }
+    .novel-choice-btn {
+        width: 100%;
+        text-align: left;
+        padding: 12px 15px;
+        border-radius: 10px;
+        border: 1px solid rgba(56, 189, 248, 0.35);
+        background: rgba(56, 189, 248, 0.08);
+        color: #e6f4ff;
+        font-size: 15px;
+        line-height: 1.4;
+        cursor: pointer;
+        transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .novel-choice-btn:hover {
+        background: rgba(56, 189, 248, 0.18);
+        border-color: rgba(56, 189, 248, 0.55);
+    }
+    @media (max-width: 760px) {
+        .novel-dialog {
+            padding: 16px 14px 12px;
+        }
+        .novel-dialog p {
+            font-size: 15px;
+            line-height: 1.68;
+        }
+    }
+    .novel-complete-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 12px;
+    }
+</style>
+
+{% if completed %}
+    <p>Вы завершили сюжет этого урока. Можно пройти заново — состояние прохождения обновится.</p>
+    <div class="novel-complete-actions">
+        <form method="post" action="{{ url_for('training_novel', lesson_id=lesson.id) }}">
+            <input type="hidden" name="action" value="restart">
+            <button type="submit" class="btn">Пройти снова</button>
+        </form>
+    </div>
+{% else %}
+    <div class="novel-stage">
+        <div class="novel-visual">
+            {% if bg_url %}
+                <div class="novel-bg-layer" style="background-image: url('{{ bg_url }}');"></div>
+            {% endif %}
+            <div class="novel-bg-fallback" {% if bg_url %}style="display:none" id="novel-bg-fallback"{% endif %}></div>
+            {% if bg_url %}
+            <script>
+                (function () {
+                    var scr = document.currentScript;
+                    var wrap = scr && scr.closest ? scr.closest('.novel-visual') : null;
+                    var layer = wrap ? wrap.querySelector('.novel-bg-layer') : null;
+                    var fb = document.getElementById('novel-bg-fallback');
+                    var img = new Image();
+                    img.onerror = function () {
+                        if (layer) layer.style.display = 'none';
+                        if (fb) fb.style.display = 'block';
+                    };
+                    img.src = '{{ bg_url|e }}';
+                })();
+            </script>
+            {% endif %}
+            {% if sprite_left_url %}
+                <div class="novel-sprite-wrap novel-sprite-wrap--left">
+                    <img src="{{ sprite_left_url }}" alt="" onerror="this.style.display='none'">
+                </div>
+            {% endif %}
+            {% if sprite_right_url %}
+                <div class="novel-sprite-wrap novel-sprite-wrap--right">
+                    <img src="{{ sprite_right_url }}" alt="" onerror="this.style.display='none'">
+                </div>
+            {% endif %}
+        </div>
+        <div class="novel-dialog">
+            <p>{{ scene.narrative_text }}</p>
+            {% if scene.choices %}
+                <div class="novel-choices">
+                    {% for ch in scene.choices %}
+                        <form method="post" action="{{ url_for('training_novel', lesson_id=lesson.id) }}">
+                            <input type="hidden" name="choice_id" value="{{ ch.id }}">
+                            <button type="submit" class="novel-choice-btn">{{ ch.choice_text }}</button>
+                        </form>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="muted" style="margin-bottom: 8px;">Для этой сцены не заданы варианты ответа. Обратитесь к администратору.</p>
+                <a class="btn btn-secondary" href="{{ url_for('training') }}">Назад</a>
+            {% endif %}
+        </div>
+    </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,312 @@
+{% extends "base.html" %}
+
+{% block title %}Управление учётными записями{% endblock %}
+{% block header_title %}Управление учётными записями{% endblock %}
+{% block header_subtitle %}{% endblock %}
+
+{% block content %}
+    <style>
+        /* Фикс светлой подсветки autofill в Chromium-браузерах */
+        .lessons-wrapper input:-webkit-autofill,
+        .lessons-wrapper input:-webkit-autofill:hover,
+        .lessons-wrapper input:-webkit-autofill:focus,
+        .lessons-wrapper input:-webkit-autofill:active {
+            -webkit-text-fill-color: var(--text);
+            box-shadow: 0 0 0 1000px rgba(15, 23, 42, 0.9) inset;
+            transition: background-color 9999s ease-in-out 0s;
+        }
+        .password-field-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .password-field-wrap input {
+            flex: 1;
+        }
+        .password-toggle-btn {
+            width: 40px;
+            min-width: 40px;
+            height: 38px;
+            margin-top: 0;
+            padding: 0;
+            border-radius: 10px;
+            border: 1px solid rgba(148, 163, 184, 0.4);
+            background: rgba(15, 23, 42, 0.9);
+            color: var(--text);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: none;
+            font-size: 16px;
+        }
+        .password-toggle-btn:hover {
+            border-color: rgba(56, 189, 248, 0.7);
+            color: var(--accent);
+        }
+    </style>
+    <div class="lessons-wrapper">
+        {% if edit_user %}
+            <h3 style="margin-top: 0;">Редактирование учётной записи</h3>
+            <form method="post" action="{{ url_for('admin_panel_accounts') }}" style="max-width: 520px;">
+                <input type="hidden" name="action" value="update">
+                <input type="hidden" name="user_id" value="{{ edit_user.id }}">
+
+                <div class="form-group">
+                    <label for="role">Роль</label>
+                    <select id="role" name="role" required>
+                        <option value="student" {% if not edit_user.is_teacher and not edit_user.is_admin %}selected{% endif %}>Ученик</option>
+                        <option value="teacher" {% if edit_user.is_teacher and not edit_user.is_admin %}selected{% endif %}>Учитель</option>
+                        <option value="admin" {% if edit_user.is_admin %}selected{% endif %}>Администратор</option>
+                    </select>
+                </div>
+                {% set selected_region_id = edit_user.curator_region_id or (edit_user.school.region_id if edit_user.school else None) %}
+                <div class="form-group" id="region-group">
+                    <label for="region_id">Регион</label>
+                    <select id="region_id" name="region_id" required>
+                        <option value="">— Выберите регион —</option>
+                        {% for r in regions %}
+                            <option value="{{ r.id }}" {% if selected_region_id == r.id %}selected{% endif %}>{{ r.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="school_id">Школа</label>
+                    <select id="school_id" name="school_id" required>
+                        <option value="">— Выберите школу —</option>
+                        {% for s in schools %}
+                            <option value="{{ s.id }}" data-region-id="{{ s.region_id or '' }}" {% if edit_user.school_id == s.id %}selected{% endif %}>{{ s.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group" id="class-group">
+                    <label for="class_id">Класс</label>
+                    <select id="class_id" name="class_id">
+                        <option value="">Не выбран</option>
+                        {% for c in classes %}
+                            <option value="{{ c.id }}" {% if edit_user.class_id == c.id %}selected{% endif %}>{{ c.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="full_name">Ф.И.О.</label>
+                    <input type="text" id="full_name" name="full_name" required value="{{ edit_user.full_name or '' }}" placeholder="Фамилия Имя Отчество">
+                </div>
+
+                <div class="form-group">
+                    <label for="username">Логин</label>
+                    <input type="text" id="username" name="username" required value="{{ edit_user.username or '' }}" placeholder="Уникальный логин">
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Пароль</label>
+                    <div class="password-field-wrap">
+                        <input type="password" id="password" name="password" placeholder="Оставьте пустым, если не менять">
+                        <button type="button" class="password-toggle-btn js-password-toggle" data-target="password" aria-label="Показать или скрыть пароль">👁</button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary">Сохранить</button>
+                <a class="btn btn-secondary" href="{{ url_for('admin_panel_accounts') }}" style="margin-left: 8px;">Отмена</a>
+            </form>
+        {% else %}
+            <h3 style="margin-top: 0;">Создать учётную запись</h3>
+            <form method="post" action="{{ url_for('admin_panel_accounts') }}" style="max-width: 480px;">
+                <input type="hidden" name="action" value="create">
+                <div class="form-group">
+                    <label for="role">Роль</label>
+                    <select id="role" name="role" required>
+                        <option value="student">Ученик</option>
+                        <option value="teacher">Учитель</option>
+                        <option value="admin">Администратор</option>
+                    </select>
+                </div>
+                <div class="form-group" id="region-group">
+                    <label for="region_id">Регион</label>
+                    <select id="region_id" name="region_id">
+                        <option value="">— Выберите регион —</option>
+                        {% for r in regions %}
+                            <option value="{{ r.id }}">{{ r.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group" id="school-group">
+                    <label for="school_id">Школа</label>
+                    <select id="school_id" name="school_id">
+                        <option value="">— Выберите школу —</option>
+                        {% for s in schools %}
+                            <option value="{{ s.id }}" data-region-id="{{ s.region_id or '' }}">{{ s.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group" id="class-group">
+                    <label for="class_id">Класс</label>
+                    <select id="class_id" name="class_id">
+                        <option value="">Не выбран</option>
+                        {% for c in classes %}
+                            <option value="{{ c.id }}">{{ c.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="full_name">Ф.И.О.</label>
+                    <input type="text" id="full_name" name="full_name" required placeholder="Иванов Иван Иванович">
+                </div>
+                <div class="form-group">
+                    <label for="username">Логин</label>
+                    <input type="text" id="username" name="username" required placeholder="Уникальный логин для входа">
+                </div>
+                <div class="form-group">
+                    <label for="password">Пароль</label>
+                    <div class="password-field-wrap">
+                        <input type="password" id="password" name="password" required placeholder="Пароль для входа">
+                        <button type="button" class="password-toggle-btn js-password-toggle" data-target="password" aria-label="Показать или скрыть пароль">👁</button>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Создать</button>
+            </form>
+        {% endif %}
+
+        <h3 style="margin-top: 28px;">Учётные записи</h3>
+        <table class="lessons-table">
+            <thead>
+                <tr>
+                    <th>№</th>
+                    <th>Роль</th>
+                    <th>Ф.И.О. / Логин</th>
+                    <th>Школа</th>
+                    <th>Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in accounts %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>
+                            {% if u.is_admin %}
+                                Администратор
+                            {% elif u.is_teacher %}
+                                Учитель
+                            {% else %}
+                                Ученик
+                            {% endif %}
+                        </td>
+                        <td>{{ u.full_name or u.username }}</td>
+                        <td>{{ u.school.name if u.school else '—' }}</td>
+                        <td>
+                            {% if u.id != current_user.id and not u.is_admin %}
+                                <a class="btn btn-secondary" href="{{ url_for('admin_panel_accounts', edit_id=u.id) }}" style="padding: 4px 10px; font-size: 12px;">Изменить</a>
+                                <form method="post" action="{{ url_for('admin_panel_accounts') }}" style="display: inline; margin-left: 8px;" onsubmit="return confirm('Удалить учётную запись «{{ (u.full_name or u.username) | e }}»?');">
+                                    <input type="hidden" name="action" value="delete">
+                                    <input type="hidden" name="user_id" value="{{ u.id }}">
+                                    <button type="submit" class="btn btn-secondary" style="padding: 4px 10px; font-size: 12px;">Удалить</button>
+                                </form>
+                            {% else %}
+                                <span class="muted">—</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="5">Нет учётных записей.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <p class="muted" style="margin-top: 12px;">
+            <a class="btn btn-secondary btn-back" href="{{ url_for('admin_panel') }}" style="width: auto;">На панель администратора</a>
+        </p>
+    </div>
+    <script>
+        (function () {
+            var toggles = document.querySelectorAll(".js-password-toggle");
+            var roleSelect = document.getElementById("role");
+            var regionGroup = document.getElementById("region-group");
+            var regionSelect = document.getElementById("region_id");
+            var schoolGroup = document.getElementById("school-group");
+            var schoolSelect = document.getElementById("school_id");
+            var classGroup = document.getElementById("class-group");
+            var classSelect = document.getElementById("class_id");
+            var schoolOptions = [];
+            if (schoolSelect) {
+                schoolOptions = Array.from(schoolSelect.options).map(function (opt) {
+                    return {
+                        value: opt.value,
+                        text: opt.text,
+                        regionId: opt.getAttribute("data-region-id") || "",
+                    };
+                });
+            }
+            toggles.forEach(function (btn) {
+                btn.addEventListener("click", function () {
+                    var targetId = btn.getAttribute("data-target");
+                    var input = targetId ? document.getElementById(targetId) : null;
+                    if (!input) return;
+                    var show = input.type === "password";
+                    input.type = show ? "text" : "password";
+                    btn.textContent = "👁";
+                });
+            });
+
+            function renderSchoolsByRegion() {
+                if (!schoolSelect || !regionSelect) return;
+                var selectedRegion = regionSelect.value || "";
+                var currentValue = schoolSelect.value || "";
+                var hasCurrent = false;
+                schoolSelect.innerHTML = "";
+                schoolOptions.forEach(function (item) {
+                    if (item.value && selectedRegion && item.regionId !== selectedRegion) return;
+                    var opt = document.createElement("option");
+                    opt.value = item.value;
+                    opt.textContent = item.text;
+                    if (item.regionId) {
+                        opt.setAttribute("data-region-id", item.regionId);
+                    }
+                    schoolSelect.appendChild(opt);
+                    if (item.value === currentValue) {
+                        hasCurrent = true;
+                    }
+                });
+                if (!hasCurrent) {
+                    schoolSelect.value = "";
+                }
+            }
+
+            function syncSchoolByRole() {
+                if (!roleSelect || !schoolGroup || !schoolSelect) return;
+                var isAdmin = roleSelect.value === "admin";
+                if (regionGroup) {
+                    regionGroup.style.display = isAdmin ? "none" : "";
+                }
+                if (regionSelect) {
+                    regionSelect.required = !isAdmin;
+                }
+                schoolGroup.style.display = isAdmin ? "none" : "";
+                schoolSelect.required = !isAdmin;
+                if (classGroup) {
+                    classGroup.style.display = isAdmin ? "none" : "";
+                }
+                if (isAdmin) {
+                    if (regionSelect) {
+                        regionSelect.value = "";
+                    }
+                    schoolSelect.value = "";
+                    if (classSelect) {
+                        classSelect.value = "";
+                    }
+                }
+                renderSchoolsByRegion();
+            }
+
+            if (roleSelect) {
+                roleSelect.addEventListener("change", syncSchoolByRole);
+                syncSchoolByRole();
+            }
+            if (regionSelect) {
+                regionSelect.addEventListener("change", renderSchoolsByRegion);
+            }
+        })();
+    </script>
+{% endblock %}

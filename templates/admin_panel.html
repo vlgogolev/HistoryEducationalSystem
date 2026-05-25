@@ -1,0 +1,42 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Панель администратора{% endblock %}
+{% block header_title %}Панель администратора{% endblock %}
+{% block header_subtitle %}{% endblock %}
+
+{% block content %}
+    <div class="lessons-wrapper">
+        <ul style="list-style: none; padding: 0; margin: 0;">
+            <li style="margin-bottom: 10px;">
+                <a class="menu-link" href="{{ url_for('admin_panel_accounts') }}" style="display: inline-block; width: 288px; max-width: 100%;">Управление учётными записями</a>
+            </li>
+            <li style="margin-bottom: 10px;">
+                <a class="menu-link" href="{{ url_for('admin_panel_applications') }}" style="display: inline-block; width: 288px; max-width: 100%;">Обработка заявок</a>
+            </li>
+            <li style="margin-bottom: 10px;">
+                <a class="menu-link" href="{{ url_for('admin_panel_curated_regions') }}" style="display: inline-block; width: 288px; max-width: 100%;">Курируемые регионы</a>
+            </li>
+            <li style="margin-bottom: 10px;">
+                <a class="menu-link" href="{{ url_for('admin_panel_regions') }}" style="display: inline-block; width: 288px; max-width: 100%;">Управление регионами и школами</a>
+            </li>
+            <li style="margin-bottom: 10px;">
+                <a class="menu-link" href="{{ url_for('admin_panel_topics') }}" style="display: inline-block; width: 288px; max-width: 100%;">Управление темами</a>
+            </li>
+            <li style="margin-bottom: 10px;">
+                <a class="menu-link" href="{{ url_for('admin_panel_lessons') }}" style="display: inline-block; width: 288px; max-width: 100%;">Управление уроками (обучение)</a>
+            </li>
+            <li style="margin-bottom: 10px;">
+                <a class="menu-link" href="{{ url_for('admin_panel_novel') }}" style="display: inline-block; width: 288px; max-width: 100%;">Материалы уроков</a>
+            </li>
+            <li style="margin-bottom: 10px;">
+                <a class="menu-link" href="{{ url_for('admin_panel_tests') }}" style="display: inline-block; width: 288px; max-width: 100%;">Управление тестами</a>
+            </li>
+            <li style="margin-bottom: 10px;">
+                <a class="menu-link" href="{{ url_for('admin_panel_cards') }}" style="display: inline-block; width: 288px; max-width: 100%;">Управление карточками</a>
+            </li>
+        </ul>
+        <p class="muted" style="margin-top: 12px;">
+            <a class="btn btn-secondary btn-back" href="{{ url_for('menu') }}">В меню</a>
+        </p>
+    </div>
+{% endblock %}

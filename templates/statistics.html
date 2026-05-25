@@ -1,0 +1,94 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Статистика{% endblock %}
+{% block header_title %}Статистика{% endblock %}
+{% block header_subtitle %}{% endblock %}
+
+{% block content %}
+    <form method="get" action="{{ url_for('statistics') }}" class="stats-filters" style="margin-bottom: 16px;">
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end;">
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="period">Период</label>
+                <select id="period" name="period" style="width: 140px;">
+                    <option value="7" {% if period == '7' %}selected{% endif %}>7 дней</option>
+                    <option value="30" {% if period == '30' %}selected{% endif %}>30 дней</option>
+                    <option value="range" {% if period == 'range' %}selected{% endif %}>Указать даты</option>
+                </select>
+            </div>
+            <div class="form-group period-range" style="margin-bottom: 0; {% if period != 'range' %}display: none;{% endif %}">
+                <label for="date_from">С</label>
+                <input type="date" id="date_from" name="date_from" value="{{ date_from }}" style="width: 130px;">
+            </div>
+            <div class="form-group period-range" style="margin-bottom: 0; {% if period != 'range' %}display: none;{% endif %}">
+                <label for="date_to">По</label>
+                <input type="date" id="date_to" name="date_to" value="{{ date_to }}" style="width: 130px;">
+            </div>
+            <button type="submit" class="btn btn-secondary">Показать</button>
+        </div>
+    </form>
+
+    <div class="chart-container" style="position: relative; height: 280px; width: 100%;">
+        <canvas id="statsChart"></canvas>
+    </div>
+
+    <p class="muted" style="margin-top: 12px;">
+        <a class="btn btn-secondary btn-back" href="{{ url_for('menu') }}">В меню</a>
+    </p>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        (function() {
+            var periodSelect = document.getElementById('period');
+            var rangeGroups = document.querySelectorAll('.period-range');
+            periodSelect.addEventListener('change', function() {
+                var show = this.value === 'range';
+                rangeGroups.forEach(function(g) { g.style.display = show ? 'block' : 'none'; });
+            });
+
+            var chartData = {{ chart_data | tojson }};
+            var ctx = document.getElementById('statsChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: chartData.map(function(d) { return d.date; }),
+                    datasets: [{
+                        label: 'Баллы',
+                        data: chartData.map(function(d) { return d.total; }),
+                        backgroundColor: 'rgba(56, 189, 248, 0.6)',
+                        borderColor: 'rgba(56, 189, 248, 0.9)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                afterLabel: function(context) {
+                                    var i = context.dataIndex;
+                                    var d = chartData[i];
+                                    var parts = [];
+                                    if (d.questions > 0) parts.push('Вопросы: ' + d.questions + ' балл.');
+                                    if (d.achievements > 0) {
+                                        var s = 'Достижения: ' + d.achievements + ' балл.';
+                                        if (d.names && d.names.length) s += ' (' + d.names.join(', ') + ')';
+                                        parts.push(s);
+                                    }
+                                    return parts.length ? parts.join('\n') : 'Баллов нет';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { stepSize: 1 }
+                        }
+                    }
+                }
+            });
+        })();
+    </script>
+{% endblock %}

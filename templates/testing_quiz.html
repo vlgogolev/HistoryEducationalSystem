@@ -1,0 +1,108 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Тест: {{ test.name or (lesson.topic if lesson else 'Тест') }}{% endblock %}
+{% block header_title %}Тест: {{ test.name or (lesson.topic if lesson else 'Тест') }}{% endblock %}
+{% block header_subtitle %}{% endblock %}
+
+{% block content %}
+    <form id="quiz-form" action="{{ url_for('testing_quiz', test_id=test.id) }}" method="post" class="quiz-form">
+        {% for item in quiz_data %}
+            <div class="quiz-question">
+                <p class="quiz-question-text">{{ loop.index }}. {{ item.question.question_text }}</p>
+                <ul class="quiz-answers">
+                    {% for answer in item.answers %}
+                        <li>
+                            <label class="quiz-answer-label">
+                                <input type="checkbox" name="question_{{ item.question.id }}" value="{{ answer.id }}">
+                                <span>{{ answer.answer_text }}</span>
+                            </label>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endfor %}
+
+        <div
+            id="quiz-timer"
+            style="position: fixed; top: 12px; right: 12px; z-index: 1000; padding: 8px 12px; border-radius: 10px; background: rgba(15,23,42,0.9); border: 1px solid rgba(148,163,184,0.35);"
+            class="muted"
+        >--:--</div>
+        <button id="quiz-submit" type="submit" class="btn" style="margin-top: 12px;">Проверить</button>
+    </form>
+
+    <p class="muted" style="margin-top: 12px;">
+        <a href="{{ url_for('testing') }}">← К списку тестов</a> ·
+        <a class="btn btn-secondary btn-back" href="{{ url_for('menu') }}">В меню</a>
+    </p>
+    <script>
+        (function () {
+            var limitSeconds = {{ time_limit_seconds }};
+            var form = document.getElementById('quiz-form');
+            var timerEl = document.getElementById('quiz-timer');
+            var submitBtn = document.getElementById('quiz-submit');
+
+            if (!form) return;
+
+            var submitted = false;
+            var endTime = Date.now() + limitSeconds * 1000;
+            var forceSubmit = false;
+
+            function pad(n) {
+                return String(n).padStart(2, '0');
+            }
+
+            function tick() {
+                var remainingMs = endTime - Date.now();
+                if (remainingMs <= 0) {
+                    if (submitted) return;
+                    submitted = true;
+                    forceSubmit = true;
+                    if (submitBtn) submitBtn.disabled = true;
+                    if (timerEl) timerEl.textContent = 'Время вышло. Завершаем...';
+                    form.submit();
+                    return;
+                }
+
+                var totalSeconds = Math.floor(remainingMs / 1000);
+                var m = Math.floor(totalSeconds / 60);
+                var s = totalSeconds % 60;
+                if (timerEl) timerEl.textContent = pad(m) + ':' + pad(s);
+            }
+
+            tick();
+            setInterval(tick, 500);
+
+            if (submitBtn) {
+                submitBtn.addEventListener('click', function () {
+                    submitted = true;
+                });
+            }
+
+            form.addEventListener('submit', function (e) {
+                if (forceSubmit) return; // таймер отправляет принудительно
+
+                var inputs = form.querySelectorAll('input[name^="question_"]');
+                var groups = {};
+                inputs.forEach(function (inp) {
+                    var name = inp.name;
+                    if (!groups[name]) groups[name] = [];
+                    groups[name].push(inp);
+                });
+
+                var unanswered = [];
+                Object.keys(groups).forEach(function (name) {
+                    var hasChecked = groups[name].some(function (inp) { return inp.checked; });
+                    if (!hasChecked) {
+                        unanswered.push(name);
+                    }
+                });
+
+                if (unanswered.length > 0) {
+                    e.preventDefault();
+                    submitted = false;
+                    alert('Ответьте на все вопросы перед проверкой.');
+                }
+            });
+        })();
+    </script>
+{% endblock %}

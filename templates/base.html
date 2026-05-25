@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{% endblock %}</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --bg-card: #020617;
+            --accent: #38bdf8;
+            --accent-soft: rgba(56, 189, 248, 0.15);
+            --text: #e5e7eb;
+            --text-muted: #9ca3af;
+            --danger: #f97373;
+            --success: #4ade80;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: radial-gradient(circle at top, #1e293b 0, #020617 55%, #000 100%);
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        .shell {
+            width: 100%;
+            max-width: 720px;
+        }
+
+        .shell.shell--novel {
+            max-width: 920px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-mark {
+            width: 28px;
+            height: 28px;
+            border-radius: 999px;
+            background: radial-gradient(circle at 30% 0, #e0f2fe 0, #38bdf8 40%, #0ea5e9 75%, #0369a1 100%);
+            box-shadow:
+                0 0 25px rgba(56, 189, 248, 0.8),
+                0 0 60px rgba(56, 189, 248, 0.6);
+        }
+
+        .logo-text {
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        nav a {
+            font-size: 13px;
+            color: var(--text-muted);
+            text-decoration: none;
+            margin-left: 10px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            border: 1px solid transparent;
+            transition: all 0.18s ease-out;
+        }
+
+        nav a:hover {
+            color: var(--accent);
+            border-color: rgba(148, 163, 184, 0.4);
+            background-color: rgba(15, 23, 42, 0.9);
+        }
+
+        .card {
+            background: linear-gradient(145deg, rgba(15, 23, 42, 0.96), rgba(2, 6, 23, 0.98));
+            border-radius: 18px;
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            box-shadow:
+                0 18px 45px rgba(15, 23, 42, 0.9),
+                0 0 0 1px rgba(15, 23, 42, 0.95);
+            padding: 22px 22px 20px;
+            backdrop-filter: blur(24px) saturate(150%);
+        }
+
+        .card-toolbar {
+            margin-bottom: 12px;
+        }
+
+        .btn-back {
+            width: auto;
+            margin-top: 0;
+        }
+
+        .card-toolbar .btn-back {
+            margin: 0;
+        }
+
+        .card-header {
+            margin-bottom: 18px;
+        }
+
+        .card-title {
+            font-size: 20px;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            margin: 0 0 4px;
+        }
+
+        .card-subtitle {
+            margin: 0;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .card-subtitle:empty {
+            display: none;
+        }
+
+        /* Точечная настройка для главной страницы */
+        .home-card .card-header {
+            text-align: center;
+        }
+
+        .home-card .card-subtitle {
+            font-size: 20px;      /* такой же размер как у .card-title */
+            font-weight: 600;     /* такой же вес как у .card-title */
+            letter-spacing: -0.02em;
+            color: var(--text);   /* делаем как заголовок, а не muted */
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            padding: 3px 8px;
+            border-radius: 999px;
+            background-color: var(--accent-soft);
+            color: #e0f2fe;
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            margin-top: 8px;
+        }
+
+        .badge-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 999px;
+            background: radial-gradient(circle at 30% 0, #bbf7d0 0, #22c55e 50%, #15803d 100%);
+            box-shadow: 0 0 8px rgba(34, 197, 94, 0.9);
+        }
+
+        .form-group {
+            margin-bottom: 14px;
+        }
+
+        label {
+            display: block;
+            font-size: 12px;
+            margin-bottom: 4px;
+            color: var(--text-muted);
+        }
+
+        input,
+        select {
+            width: 100%;
+            padding: 9px 11px;
+            border-radius: 10px;
+            border: 1px solid rgba(148, 163, 184, 0.55);
+            background-color: rgba(15, 23, 42, 0.9);
+            color: var(--text);
+            font-size: 13px;
+            outline: none;
+            transition: border-color 0.16s ease-out, box-shadow 0.16s ease-out, background-color 0.16s ease-out;
+        }
+
+        input:focus,
+        select:focus {
+            border-color: var(--accent);
+            box-shadow:
+                0 0 0 1px rgba(56, 189, 248, 0.5),
+                0 0 0 10px rgba(56, 189, 248, 0.08);
+            background-color: rgba(15, 23, 42, 0.95);
+        }
+
+        button,
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            width: 100%;
+            margin-top: 6px;
+            padding: 9px 12px;
+            border-radius: 999px;
+            border: none;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            background: radial-gradient(circle at 30% 0, #e0f2fe 0, #38bdf8 40%, #0ea5e9 100%);
+            color: #0b1120;
+            box-shadow:
+                0 14px 30px rgba(56, 189, 248, 0.6),
+                0 0 0 1px rgba(15, 23, 42, 0.9);
+            transition: transform 0.12s ease-out, box-shadow 0.12s ease-out, filter 0.12s ease-out;
+            text-decoration: none;
+        }
+
+        button:hover,
+        .btn:hover {
+            transform: translateY(-1px);
+            filter: brightness(1.05);
+            box-shadow:
+                0 18px 40px rgba(56, 189, 248, 0.75),
+                0 0 0 1px rgba(15, 23, 42, 0.9);
+        }
+
+        button:active,
+        .btn:active {
+            transform: translateY(0);
+            box-shadow:
+                0 10px 26px rgba(56, 189, 248, 0.6),
+                0 0 0 1px rgba(15, 23, 42, 0.9);
+        }
+
+        .btn-secondary {
+            width: auto;
+            padding-inline: 12px;
+            background: transparent;
+            color: var(--text-muted);
+            box-shadow: none;
+            border-radius: 999px;
+            border: 1px solid rgba(148, 163, 184, 0.4);
+        }
+
+        .btn-secondary:hover {
+            color: var(--accent);
+            border-color: rgba(148, 163, 184, 0.8);
+            box-shadow: 0 10px 24px rgba(15, 23, 42, 0.9);
+        }
+
+        .muted {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 12px;
+        }
+
+        .muted a:not(.btn) {
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        .muted a:not(.btn):hover {
+            text-decoration: underline;
+        }
+
+        .messages {
+            margin-bottom: 10px;
+            font-size: 12px;
+        }
+
+        .menu-layout {
+            display: flex;
+            gap: 14px;
+            align-items: flex-start;
+        }
+
+        .menu-sidebar {
+            width: 190px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding-right: 12px;
+            border-right: 1px solid rgba(148, 163, 184, 0.25);
+        }
+
+        .menu-link {
+            display: block;
+            padding: 10px 12px;
+            border-radius: 12px;
+            text-decoration: none;
+            color: var(--text);
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            background-color: rgba(15, 23, 42, 0.55);
+            transition: transform 0.12s ease-out, border-color 0.12s ease-out, background-color 0.12s ease-out;
+        }
+
+        .menu-link:hover {
+            transform: translateY(-1px);
+            border-color: rgba(56, 189, 248, 0.7);
+            background-color: rgba(56, 189, 248, 0.08);
+        }
+
+        .menu-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .lessons-wrapper {
+            width: 100%;
+        }
+
+        .lessons-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .lessons-table th,
+        .lessons-table td {
+            text-align: left;
+            padding: 8px 10px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.35);
+        }
+
+        .lessons-table th {
+            color: var(--text);
+        }
+
+        .lessons-table a {
+            color: #fff;
+        }
+
+        .lessons-table a:hover {
+            color: var(--accent);
+        }
+
+        .quiz-form {
+            width: 100%;
+        }
+
+        .quiz-question {
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+        }
+
+        .quiz-question-text {
+            margin: 0 0 10px;
+            font-weight: 500;
+            color: var(--text);
+        }
+
+        .quiz-answers {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        .quiz-answers li {
+            margin-bottom: 6px;
+        }
+
+        .quiz-answer-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .quiz-answer-label input[type="radio"],
+        .quiz-answer-label input[type="checkbox"] {
+            width: auto;
+            margin: 0;
+            flex: 0 0 auto;
+        }
+
+        .quiz-answer-label:hover {
+            color: var(--text);
+        }
+
+        .quiz-result {
+            margin-bottom: 12px;
+        }
+
+        .quiz-result-score {
+            font-size: 16px;
+            margin: 0 0 4px;
+        }
+
+        .message {
+            padding: 7px 9px;
+            border-radius: 10px;
+            margin-bottom: 6px;
+            border: 1px solid rgba(148, 163, 184, 0.5);
+        }
+
+        .message.error {
+            border-color: rgba(239, 68, 68, 0.65);
+            background-color: rgba(127, 29, 29, 0.55);
+            color: #fee2e2;
+        }
+
+        .message.success {
+            border-color: rgba(34, 197, 94, 0.65);
+            background-color: rgba(21, 128, 61, 0.55);
+            color: #dcfce7;
+        }
+
+        .message.info {
+            border-color: rgba(59, 130, 246, 0.65);
+            background-color: rgba(30, 64, 175, 0.55);
+            color: #dbeafe;
+        }
+
+        .toasts-container {
+            position: fixed;
+            bottom: 36px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column-reverse;
+            align-items: center;
+            gap: 8px;
+            z-index: 9999;
+        }
+
+        .achievement-toast {
+            padding: 12px 20px;
+            border-radius: 12px;
+            background: linear-gradient(145deg, rgba(34, 197, 94, 0.95), rgba(21, 128, 61, 0.95));
+            color: #dcfce7;
+            border: 1px solid rgba(34, 197, 94, 0.8);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+            font-size: 14px;
+            transition: opacity 0.5s ease;
+        }
+
+        .achievement-toast.achievement-toast--hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .achievement-toast p {
+            margin: 4px 0;
+        }
+
+        .card-toast {
+            padding: 12px 20px;
+            border-radius: 12px;
+            background: linear-gradient(145deg, rgba(234, 179, 8, 0.95), rgba(161, 98, 7, 0.95));
+            color: #1c1917;
+            border: 1px solid rgba(234, 179, 8, 0.9);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+            font-size: 14px;
+            transition: opacity 0.5s ease;
+        }
+
+        .card-toast.card-toast--hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .footer-signature {
+            position: fixed;
+            right: 14px;
+            bottom: 10px;
+            font-size: 11px;
+            color: var(--text-muted);
+            opacity: 0.8;
+            user-select: none;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="shell{% block shell_class %}{% endblock %}">
+        <header>
+            <div class="logo">
+                <div>
+                    <div class="logo-text"></div>
+                </div>
+            </div>
+            {% block header_nav %}
+            <nav>
+                {% if current_user.is_authenticated %}
+                    <a href="{{ url_for('profile') }}">Профиль</a>
+                    <a href="{{ url_for('logout') }}" onclick="return confirm('Вы точно хотите выйти?');">Выход</a>
+                {% else %}
+                    <a href="{{ url_for('login') }}">Войти</a>
+                {% endif %}
+            </nav>
+            {% endblock %}
+        </header>
+
+        <main class="card {% block card_class %}{% endblock %}">
+            {% block card_toolbar %}
+            {% if back_url %}
+            <div class="card-toolbar">
+                <a href="{{ back_url }}" class="btn btn-secondary btn-back">Назад</a>
+            </div>
+            {% endif %}
+            {% endblock %}
+            {% block card_header %}
+            <div class="card-header{% block card_header_class %}{% endblock %}">
+                <h1 class="card-title">{% block header_title %}{% endblock %}</h1>
+                <p class="card-subtitle">{% block header_subtitle %}{% endblock %}</p>
+                {% block header_badge %}{% endblock %}
+            </div>
+            {% endblock %}
+
+            <div class="messages">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="message {{ category }}">
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+            </div>
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <div class="footer-signature">сайт разработан Гоголевым Владимиром</div>
+</body>
+</html>
+

@@ -1,0 +1,67 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Тестирование{% endblock %}
+{% block header_title %}Тестирование{% endblock %}
+{% block header_subtitle %}{% endblock %}
+
+{% block content %}
+    <style>
+        .testing-table-fixed {
+            table-layout: fixed;
+            width: 100%;
+        }
+    </style>
+    <div class="lessons-wrapper">
+        {% for topic in topics %}
+            {% set ns = namespace(topic_answered=0, topic_total=0) %}
+            {% for test in topic.tests %}
+                {% set ns.topic_answered = ns.topic_answered + answered_counts.get(test.id, 0) %}
+                {% set ns.topic_total = ns.topic_total + total_counts.get(test.id, 0) %}
+            {% endfor %}
+            <h3 style="margin-top: 1rem; margin-bottom: 0.5rem;">
+                {{ topic.name }} {{ ns.topic_answered }} из {{ ns.topic_total }}
+            </h3>
+            <table class="lessons-table testing-table-fixed">
+                <colgroup>
+                    <col style="width: 48%;">
+                    <col style="width: 22%;">
+                    <col style="width: 30%;">
+                </colgroup>
+                <thead>
+                    <tr>
+                        <th>Тест</th>
+                        <th>Прогресс</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for test in topic.tests %}
+                        {% set qcount = total_counts.get(test.id, 0) %}
+                        {% set answered = answered_counts.get(test.id, 0) %}
+                        <tr>
+                            <td>{{ test.name or ('Тест ' ~ test.id) }}</td>
+                            <td>{{ answered }} из {{ qcount }}</td>
+                            <td>
+                                {% if qcount >= 10 %}
+                                    <a class="btn btn-secondary" href="{{ url_for('testing_quiz', test_id=test.id) }}">Пройти тест</a>
+                                {% elif qcount > 0 %}
+                                    <span class="muted">Вопросов: {{ qcount }} (нужно минимум 10)</span>
+                                {% else %}
+                                    <span class="muted">Нет вопросов</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="3" class="muted">В этой теме пока нет тестов.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="muted">Нет тем и тестов.</p>
+        {% endfor %}
+
+        <p class="muted" style="margin-top: 12px;">
+            <a class="btn btn-secondary btn-back" href="{{ url_for('menu') }}">В меню</a>
+        </p>
+    </div>
+{% endblock %}

@@ -1,0 +1,296 @@
+{% extends "base.html" %}
+
+{% block title %}Сцена новеллы{% endblock %}
+{% block header_title %}Редактирование сцены{% endblock %}
+{% block header_subtitle %}{{ lesson.topic }}{% endblock %}
+
+{% block content %}
+    <style>
+        .admin-question-input {
+            width: 100%;
+            min-height: 60px;
+            padding: 10px 12px;
+            font-size: 15px;
+            box-sizing: border-box;
+            border-radius: 10px;
+            border: 1px solid rgba(148,163,184,0.55);
+            background: rgba(15,23,42,0.9);
+            color: var(--text, #e5e7eb);
+            resize: vertical;
+        }
+        .admin-question-input::placeholder { color: #9ca3af; }
+
+        /* Предпросмотр сцены (как у игрока в новелле) */
+        .novel-scene-preview-root {
+            max-width: 100%;
+        }
+        .novel-scene-preview-root .novel-stage {
+            border-radius: 14px;
+            overflow: hidden;
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            background: #020617;
+        }
+        .novel-scene-preview-root .novel-visual {
+            position: relative;
+            min-height: 220px;
+            background: linear-gradient(165deg, #1e293b 0%, #0f172a 50%, #020617 100%);
+        }
+        .novel-scene-preview-root .novel-bg-layer {
+            position: absolute;
+            inset: 0;
+            background-size: cover;
+            background-position: center;
+            opacity: 0.92;
+        }
+        .novel-scene-preview-root .novel-bg-fallback {
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(ellipse at 50% 20%, rgba(56, 189, 248, 0.15) 0%, transparent 55%),
+                        linear-gradient(180deg, #1e293b 0%, #020617 100%);
+        }
+        .novel-scene-preview-root .novel-sprite-wrap {
+            position: absolute;
+            bottom: 0;
+            max-width: 42%;
+            max-height: 72%;
+            pointer-events: none;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+        }
+        .novel-scene-preview-root .novel-sprite-wrap--left {
+            left: 4%;
+            right: auto;
+        }
+        .novel-scene-preview-root .novel-sprite-wrap--right {
+            right: 4%;
+            left: auto;
+        }
+        .novel-scene-preview-root .novel-sprite-wrap img {
+            max-height: 180px;
+            width: auto;
+            object-fit: contain;
+            filter: drop-shadow(0 8px 24px rgba(0,0,0,0.5));
+        }
+        .novel-scene-preview-root .novel-dialog {
+            position: relative;
+            margin-top: 0;
+            padding: 16px 18px 14px;
+            background: rgba(15, 23, 42, 0.92);
+            border-top: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 0 0 14px 14px;
+            min-height: 100px;
+        }
+        .novel-scene-preview-root .novel-dialog p {
+            margin: 0;
+            line-height: 1.65;
+            font-size: 15px;
+            color: #e8eef8;
+            white-space: pre-wrap;
+            text-wrap: pretty;
+        }
+    </style>
+    <div class="lessons-wrapper">
+        <p style="margin-bottom: 12px;">
+            <a class="btn btn-secondary" href="{{ url_for('admin_panel_lesson_novel', lesson_id=lesson.id) }}">Ко всем сценам</a>
+            <a class="btn btn-secondary" href="{{ url_for('admin_panel_novel') }}">Материалы уроков</a>
+        </p>
+
+        <form method="post" class="card" style="padding: 16px; margin-bottom: 16px;">
+            <input type="hidden" name="action" value="update_scene">
+            <p>
+                <label for="short_name">Краткое наименование (для выбора перехода)</label><br>
+                <input type="text" id="short_name" name="short_name" value="{{ scene.short_name }}" required style="width: 100%; max-width: 480px; margin-top: 6px; box-sizing: border-box;">
+            </p>
+            <p>
+                <label for="narrative_text">Текст сцены</label><br>
+                <textarea id="narrative_text" name="narrative_text" rows="6" class="admin-question-input" style="margin-top: 6px;">{{ scene.narrative_text }}</textarea>
+            </p>
+            <p style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end;">
+                <span>
+                    <label for="order_index">Порядок</label><br>
+                    <input type="number" id="order_index" name="order_index" value="{{ scene.order_index }}" style="width: 100px; margin-top: 6px;">
+                </span>
+            </p>
+            <p>
+                <label for="novel_background_id">Фон</label><br>
+                <select id="novel_background_id" name="novel_background_id" style="margin-top: 6px; width: 100%; max-width: 520px;">
+                    <option value="">— без фона —</option>
+                    {% for b in backgrounds %}
+                        <option value="{{ b.id }}" data-preview-url="{{ url_for('static', filename='novel/backgrounds/' ~ b.filename) }}" {% if scene.novel_background_id == b.id %}selected{% endif %}>{{ b.description }}</option>
+                    {% endfor %}
+                </select>
+            </p>
+            <p>
+                <label for="novel_sprite_left_id">Спрайт слева</label><br>
+                <select id="novel_sprite_left_id" name="novel_sprite_left_id" style="margin-top: 6px; width: 100%; max-width: 520px;">
+                    <option value="">— нет —</option>
+                    {% for sp in sprites %}
+                        <option value="{{ sp.id }}" data-preview-url="{{ url_for('static', filename='novel/sprites/' ~ sp.filename) }}" {% if scene.novel_sprite_left_id == sp.id %}selected{% endif %}>{{ sp.description }}</option>
+                    {% endfor %}
+                </select>
+            </p>
+            <p>
+                <label for="novel_sprite_right_id">Спрайт справа</label><br>
+                <select id="novel_sprite_right_id" name="novel_sprite_right_id" style="margin-top: 6px; width: 100%; max-width: 520px;">
+                    <option value="">— нет —</option>
+                    {% for sp in sprites %}
+                        <option value="{{ sp.id }}" data-preview-url="{{ url_for('static', filename='novel/sprites/' ~ sp.filename) }}" {% if scene.novel_sprite_right_id == sp.id %}selected{% endif %}>{{ sp.description }}</option>
+                    {% endfor %}
+                </select>
+            </p>
+            <div class="novel-scene-preview-root" style="margin: 12px 0 20px;">
+                <div class="muted" style="font-size: 12px; margin-bottom: 8px;">Предпросмотр сцены</div>
+                <div class="novel-stage">
+                    <div class="novel-visual" id="novel-scene-preview-visual">
+                        <div class="novel-bg-layer" id="novel-scene-preview-bg" style="display: none;"></div>
+                        <div class="novel-bg-fallback" id="novel-scene-preview-fallback"></div>
+                        <div class="novel-sprite-wrap novel-sprite-wrap--left" id="novel-scene-preview-left-wrap" style="display: none;">
+                            <img id="novel-scene-preview-left-img" alt="">
+                        </div>
+                        <div class="novel-sprite-wrap novel-sprite-wrap--right" id="novel-scene-preview-right-wrap" style="display: none;">
+                            <img id="novel-scene-preview-right-img" alt="">
+                        </div>
+                    </div>
+                    <div class="novel-dialog">
+                        <p id="novel-scene-preview-text">{{ scene.narrative_text }}</p>
+                    </div>
+                </div>
+            </div>
+            <button type="submit" class="btn">Сохранить сцену</button>
+        </form>
+
+        <h3>Варианты ответа</h3>
+        {% if choices %}
+            <table class="lessons-table" style="margin-bottom: 16px;">
+                <thead>
+                    <tr>
+                        <th>Текст</th>
+                        <th>Следующая сцена</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ch in choices %}
+                        <tr>
+                            <td style="min-width: 320px;">
+                                <form method="post" style="display: block;">
+                                    <input type="hidden" name="action" value="edit_choice">
+                                    <input type="hidden" name="choice_id" value="{{ ch.id }}">
+                                    <textarea name="choice_text" rows="2" class="admin-question-input" style="margin-top: 0; max-width: 520px;">{{ ch.choice_text }}</textarea>
+                            </td>
+                            <td style="min-width: 260px;">
+                                    <select name="next_scene_id" style="margin-top: 6px; width: 100%; max-width: 520px;">
+                                        <option value="" {% if not ch.next_scene_id %}selected{% endif %}>— Конец урока —</option>
+                                        {% for s in other_scenes %}
+                                            <option value="{{ s.id }}" {% if ch.next_scene_id == s.id %}selected{% endif %}>
+                                                {{ s.short_name }} (пор. {{ s.order_index }})
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                            </td>
+                            <td style="white-space: nowrap; vertical-align: top;">
+                                    <button type="submit" class="btn-secondary" style="padding: 4px 10px; margin-top: 6px;">Сохранить</button>
+                                </form>
+                                <form method="post" style="display: inline;" onsubmit="return confirm('Удалить вариант?');">
+                                    <input type="hidden" name="action" value="delete_choice">
+                                    <input type="hidden" name="choice_id" value="{{ ch.id }}">
+                                    <button type="submit" class="btn-secondary" style="padding: 4px 10px; margin-top: 6px;">Удалить</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="muted">Вариантов пока нет.</p>
+        {% endif %}
+
+        <h4 style="margin-top: 1rem;">Добавить вариант</h4>
+        <form method="post" class="card" style="padding: 16px;">
+            <input type="hidden" name="action" value="add_choice">
+            <p>
+                <label for="choice_text">Текст варианта</label><br>
+                <textarea id="choice_text" name="choice_text" rows="3" class="admin-question-input" style="margin-top: 6px;"></textarea>
+            </p>
+            <p>
+                <label for="next_scene_id">Следующая сцена</label><br>
+                <select id="next_scene_id" name="next_scene_id" style="margin-top: 6px; width: 100%; max-width: 520px;">
+                    <option value="">— Конец урока (завершить сюжет) —</option>
+                    {% for s in other_scenes %}
+                        <option value="{{ s.id }}">{{ s.short_name }} (пор. {{ s.order_index }})</option>
+                    {% endfor %}
+                </select>
+            </p>
+            <button type="submit" class="btn">Добавить вариант</button>
+        </form>
+
+        <form method="post" style="margin-top: 24px;" onsubmit="return confirm('Удалить эту сцену полностью?');">
+            <input type="hidden" name="action" value="delete_scene">
+            <button type="submit" class="btn-secondary">Удалить сцену</button>
+        </form>
+    </div>
+    <script>
+        (function () {
+            function selectedPreviewUrl(selectEl) {
+                if (!selectEl) return "";
+                var opt = selectEl.options[selectEl.selectedIndex];
+                return (opt && opt.getAttribute("data-preview-url")) || "";
+            }
+
+            function updateScenePreview() {
+                var bgSel = document.getElementById("novel_background_id");
+                var leftSel = document.getElementById("novel_sprite_left_id");
+                var rightSel = document.getElementById("novel_sprite_right_id");
+                var ta = document.getElementById("narrative_text");
+                var layer = document.getElementById("novel-scene-preview-bg");
+                var fallback = document.getElementById("novel-scene-preview-fallback");
+                var leftWrap = document.getElementById("novel-scene-preview-left-wrap");
+                var leftImg = document.getElementById("novel-scene-preview-left-img");
+                var rightWrap = document.getElementById("novel-scene-preview-right-wrap");
+                var rightImg = document.getElementById("novel-scene-preview-right-img");
+                var textP = document.getElementById("novel-scene-preview-text");
+
+                var bgUrl = selectedPreviewUrl(bgSel);
+                if (layer && fallback) {
+                    if (bgUrl) {
+                        layer.style.display = "";
+                        layer.style.backgroundImage = "url(" + JSON.stringify(bgUrl) + ")";
+                        fallback.style.display = "none";
+                    } else {
+                        layer.style.display = "none";
+                        layer.style.backgroundImage = "";
+                        fallback.style.display = "";
+                    }
+                }
+
+                function setSprite(wrap, img, url) {
+                    if (!wrap || !img) return;
+                    if (url) {
+                        wrap.style.display = "";
+                        img.onerror = function () { wrap.style.display = "none"; };
+                        img.src = url;
+                    } else {
+                        wrap.style.display = "none";
+                        img.removeAttribute("src");
+                    }
+                }
+                setSprite(leftWrap, leftImg, selectedPreviewUrl(leftSel));
+                setSprite(rightWrap, rightImg, selectedPreviewUrl(rightSel));
+
+                if (textP && ta) {
+                    var t = ta.value;
+                    textP.textContent = t.length ? t : "(текст сцены пока пуст)";
+                }
+            }
+
+            ["novel_background_id", "novel_sprite_left_id", "novel_sprite_right_id"].forEach(function (id) {
+                var el = document.getElementById(id);
+                if (el) el.addEventListener("change", updateScenePreview);
+            });
+            var ta = document.getElementById("narrative_text");
+            if (ta) ta.addEventListener("input", updateScenePreview);
+            updateScenePreview();
+        })();
+    </script>
+{% endblock %}

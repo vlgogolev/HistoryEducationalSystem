@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block title %}Материалы уроков{% endblock %}
+{% block header_title %}Материалы уроков{% endblock %}
+{% block header_subtitle %}{% endblock %}
+
+{% block content %}
+    <div class="lessons-wrapper">
+        <p style="margin-bottom: 12px;">
+            {% if current_user.is_teacher and not current_user.is_admin %}
+                <a class="btn btn-secondary" href="{{ url_for('teacher_training_manage') }}">Управление обучением</a>
+            {% else %}
+                <a class="btn btn-secondary btn-back" href="{{ url_for('admin_panel') }}" style="width: auto;">На панель администратора</a>
+            {% endif %}
+        </p>
+
+        <h3 style="margin-top: 0.5rem;">Фоны новеллы</h3>
+        <form method="post" enctype="multipart/form-data" class="card" style="padding: 16px; margin-bottom: 16px;">
+            <input type="hidden" name="action" value="add_background">
+            <p>
+                <label for="background_description">Описание фона</label><br>
+                <input type="text" id="background_description" name="background_description" style="width: 100%; max-width: 480px; margin-top: 6px; box-sizing: border-box;">
+            </p>
+            <p>
+                <label for="background_file">Файл изображения</label><br>
+                <input type="file" id="background_file" name="background_file" accept=".png,.jpg,.jpeg,.webp,.gif" style="margin-top: 6px;">
+            </p>
+            <button type="submit" class="btn">Загрузить фон</button>
+        </form>
+
+        {% if backgrounds %}
+            <table class="lessons-table" style="margin-bottom: 20px;">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Просмотр</th>
+                        <th>Описание</th>
+                        <th>Файл</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for b in backgrounds %}
+                        <tr>
+                            <td>{{ b.id }}</td>
+                            <td style="vertical-align: middle;">
+                                <a href="{{ url_for('static', filename='novel/backgrounds/' ~ b.filename) }}" target="_blank" rel="noopener noreferrer" title="Открыть в полном размере">
+                                    <img src="{{ url_for('static', filename='novel/backgrounds/' ~ b.filename) }}" alt="" loading="lazy" style="display: block; max-height: 100px; max-width: 180px; width: auto; height: auto; object-fit: contain; border-radius: 8px; border: 1px solid rgba(148,163,184,0.35);">
+                                </a>
+                            </td>
+                            <td>{{ b.description }}</td>
+                            <td><code style="font-size: 12px;">{{ b.filename }}</code></td>
+                            <td>
+                                <form method="post" onsubmit="return confirm('Удалить этот фон?');">
+                                    <input type="hidden" name="action" value="delete_background">
+                                    <input type="hidden" name="background_id" value="{{ b.id }}">
+                                    <button type="submit" class="btn-secondary" style="padding: 4px 10px;">Удалить</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="muted">Фонов пока нет.</p>
+        {% endif %}
+
+        <h3 style="margin-top: 1.25rem;">Спрайты новеллы</h3>
+        <form method="post" enctype="multipart/form-data" class="card" style="padding: 16px; margin-bottom: 16px;">
+            <input type="hidden" name="action" value="add_sprite">
+            <p>
+                <label for="sprite_description">Описание спрайта</label><br>
+                <input type="text" id="sprite_description" name="sprite_description" style="width: 100%; max-width: 480px; margin-top: 6px; box-sizing: border-box;">
+            </p>
+            <p>
+                <label for="sprite_file">Файл изображения</label><br>
+                <input type="file" id="sprite_file" name="sprite_file" accept=".png,.jpg,.jpeg,.webp,.gif" style="margin-top: 6px;">
+            </p>
+            <button type="submit" class="btn">Загрузить спрайт</button>
+        </form>
+
+        {% if sprites %}
+            <table class="lessons-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Просмотр</th>
+                        <th>Описание</th>
+                        <th>Файл</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in sprites %}
+                        <tr>
+                            <td>{{ s.id }}</td>
+                            <td style="vertical-align: middle;">
+                                <a href="{{ url_for('static', filename='novel/sprites/' ~ s.filename) }}" target="_blank" rel="noopener noreferrer" title="Открыть в полном размере">
+                                    <img src="{{ url_for('static', filename='novel/sprites/' ~ s.filename) }}" alt="" loading="lazy" style="display: block; max-height: 100px; max-width: 120px; width: auto; height: auto; object-fit: contain; border-radius: 8px; border: 1px solid rgba(148,163,184,0.35);">
+                                </a>
+                            </td>
+                            <td>{{ s.description }}</td>
+                            <td><code style="font-size: 12px;">{{ s.filename }}</code></td>
+                            <td>
+                                <form method="post" onsubmit="return confirm('Удалить этот спрайт?');">
+                                    <input type="hidden" name="action" value="delete_sprite">
+                                    <input type="hidden" name="sprite_id" value="{{ s.id }}">
+                                    <button type="submit" class="btn-secondary" style="padding: 4px 10px;">Удалить</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="muted">Спрайтов пока нет.</p>
+        {% endif %}
+    </div>
+{% endblock %}
+

@@ -1,0 +1,293 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Заявки{% endblock %}
+{% block header_title %}Заявки{% endblock %}
+{% block header_subtitle %}{% endblock %}
+
+{% block content %}
+    <div class="lessons-wrapper">
+        <style>
+            .field-warning {
+                display: none;
+                color: #f97373;
+                font-size: 12px;
+                margin-bottom: 4px;
+            }
+            .field-warning.is-visible {
+                display: block;
+            }
+        </style>
+        <h3 style="margin-top: 0;">Новая заявка</h3>
+        <form method="post" action="{{ url_for('teacher_applications') }}" id="appForm">
+            <input type="hidden" name="action" value="submit">
+
+            <div class="muted" style="margin-bottom: 12px;">
+                Школа: <strong>{{ school.name if school else '—' }}</strong>
+            </div>
+
+            <div class="form-group" style="max-width: 280px;">
+                <label for="class_id">Класс</label>
+                <select id="class_id" name="class_id" required>
+                    <option value="">— Выберите класс —</option>
+                    {% for c in classes %}
+                        <option value="{{ c.id }}">{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <table class="lessons-table" id="studentsTable">
+                <thead>
+                    <tr>
+                        <th style="width: 44px;">№</th>
+                        <th>Ф.И.О. ученика</th>
+                        <th style="width: 44px;"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="js-row-idx">1</td>
+                        <td>
+                            <div class="field-warning js-name-warning">Укажите полные ФИО</div>
+                            <input type="text" name="student_full_name[]" required placeholder="Иванов Иван Иванович">
+                        </td>
+                        <td style="text-align: right;">
+                            <button type="button" class="btn btn-secondary js-remove-row" style="padding: 4px 10px; font-size: 12px;">×</button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div style="display: flex; gap: 10px; margin-top: 12px; align-items: center; flex-wrap: wrap;">
+                <button type="button" class="btn btn-secondary" id="addRowBtn" style="width: auto;">Добавить ученика</button>
+                <button type="submit" class="btn btn-primary" style="width: auto;">Отправить</button>
+                <a class="btn btn-secondary btn-back" href="{{ url_for('menu') }}">В меню</a>
+            </div>
+        </form>
+
+        <h3 style="margin-top: 28px;">Мои заявки</h3>
+        <table class="lessons-table">
+            <thead>
+                <tr>
+                    <th>№</th>
+                    <th>Дата</th>
+                    <th>Школа</th>
+                    <th>Строк</th>
+                    <th>Статус</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in applications %}
+                    <tr>
+                        <td>{{ a.id }}</td>
+                        <td>{{ a.created_at.strftime("%d.%m.%Y %H:%M") if a.created_at else "—" }}</td>
+                        <td>{{ a.school.name if a.school else "—" }}</td>
+                        <td>{{ a.items|length }}</td>
+                        <td>
+                            {% if a.returned_at %}
+                                <span style="color: #f97373;">нужно исправить</span>
+                            {% elif a.sent_to_teacher_at %}
+                                <strong>готово</strong>
+                            {% elif a.processed_at %}
+                                <span class="muted">обработано (ожидайте отправку)</span>
+                            {% else %}
+                                <span class="muted">ожидает обработки</span>
+                            {% endif %}
+                        </td>
+                        <td style="text-align: right;">
+                            <a class="btn btn-secondary" href="{{ url_for('teacher_applications', application_id=a.id) }}" style="width: auto; padding: 4px 10px; font-size: 12px;">Открыть</a>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="6">Заявок пока нет.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        {% if current %}
+            <h3 style="margin-top: 26px;">Заявка №{{ current.id }}</h3>
+            <div class="muted" style="margin-bottom: 10px;">
+                Школа: <strong>{{ current.school.name if current.school else "—" }}</strong>
+                {% if current.processed_at %}
+                    , обработана: <strong>{{ current.processed_at.strftime("%d.%m.%Y %H:%M") }}</strong>
+                {% endif %}
+                {% if current.returned_at %}
+                    , возвращена на исправление: <strong>{{ current.returned_at.strftime("%d.%m.%Y %H:%M") }}</strong>
+                {% endif %}
+                {% if current.sent_to_teacher_at %}
+                    , отправлена: <strong>{{ current.sent_to_teacher_at.strftime("%d.%m.%Y %H:%M") }}</strong>
+                {% endif %}
+            </div>
+            {% if current.returned_at and current.return_comment %}
+                <div class="field-warning is-visible" style="margin-bottom: 12px;">
+                    Комментарий администратора: {{ current.return_comment }}
+                </div>
+            {% endif %}
+
+            {% if current.returned_at %}
+                <h4 style="margin: 0 0 10px;">Исправить заявку</h4>
+                <form method="post" action="{{ url_for('teacher_applications', application_id=current.id) }}" id="editAppForm">
+                    <input type="hidden" name="action" value="resubmit">
+                    <input type="hidden" name="application_id" value="{{ current.id }}">
+
+                    <div class="form-group" style="max-width: 280px;">
+                        <label for="edit_class_id">Класс</label>
+                        <select id="edit_class_id" name="class_id" required>
+                            <option value="">— Выберите класс —</option>
+                            {% set current_class = (current.items[0].class_name if current.items else '') %}
+                            {% for c in classes %}
+                                <option value="{{ c.id }}" {% if c.name == current_class %}selected{% endif %}>{{ c.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <table class="lessons-table" id="editStudentsTable">
+                        <thead>
+                            <tr>
+                                <th style="width: 44px;">№</th>
+                                <th>Ф.И.О. ученика</th>
+                                <th style="width: 44px;"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for it in current.items %}
+                                <tr>
+                                    <td class="js-row-idx">{{ loop.index }}</td>
+                                    <td>
+                                        <div class="field-warning js-name-warning">Укажите полные ФИО</div>
+                                        <input type="text" name="student_full_name[]" required value="{{ it.student_full_name }}" placeholder="Иванов Иван Иванович">
+                                    </td>
+                                    <td style="text-align: right;">
+                                        <button type="button" class="btn btn-secondary js-remove-row" style="padding: 4px 10px; font-size: 12px;">×</button>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+
+                    <div style="display: flex; gap: 10px; margin-top: 12px; align-items: center; flex-wrap: wrap;">
+                        <button type="button" class="btn btn-secondary" id="editAddRowBtn" style="width: auto;">Добавить ученика</button>
+                        <button type="submit" class="btn btn-primary" style="width: auto;">Отправить исправленную заявку</button>
+                    </div>
+                </form>
+            {% elif not current.sent_to_teacher_at %}
+                <p class="muted">Администратор ещё не отправил список логинов и паролей.</p>
+            {% else %}
+                <table class="lessons-table">
+                    <thead>
+                        <tr>
+                            <th>№</th>
+                            <th>Ф.И.О.</th>
+                            <th>Класс</th>
+                            <th>Логин</th>
+                            <th>Пароль</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for it in current.items %}
+                            <tr>
+                                <td>{{ loop.index }}</td>
+                                <td>{{ it.student_full_name }}</td>
+                                <td>{{ it.class_name }}</td>
+                                <td>{{ it.generated_username or "—" }}</td>
+                                <td>{{ it.generated_password or "—" }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% endif %}
+        {% endif %}
+    </div>
+
+    <script>
+        (function () {
+            function isValidFullName(value) {
+                var parts = (value || "").trim().split(/\s+/).filter(Boolean);
+                return parts.length >= 3;
+            }
+
+            function validateInput(input) {
+                if (!input) return true;
+                var td = input.closest("td");
+                var warning = td ? td.querySelector(".js-name-warning") : null;
+                var filled = (input.value || "").trim().length > 0;
+                var valid = !filled || isValidFullName(input.value);
+                if (warning) {
+                    warning.classList.toggle("is-visible", filled && !valid);
+                }
+                return valid;
+            }
+
+            function initStudentForm(tableId, addBtnId, formId) {
+                var table = document.getElementById(tableId);
+                var tbody = table ? table.querySelector("tbody") : null;
+                var addBtn = document.getElementById(addBtnId);
+                var form = document.getElementById(formId);
+                if (!tbody || !form) return;
+
+                function renumber() {
+                    var rows = tbody.querySelectorAll("tr");
+                    rows.forEach(function (tr, i) {
+                        var cell = tr.querySelector(".js-row-idx");
+                        if (cell) cell.textContent = String(i + 1);
+                    });
+                }
+
+                function removeRow(btn) {
+                    var rows = tbody.querySelectorAll("tr");
+                    if (rows.length <= 1) return;
+                    var tr = btn.closest("tr");
+                    if (tr) tr.remove();
+                    renumber();
+                }
+
+                function addRow() {
+                    var tr = document.createElement("tr");
+                    tr.innerHTML =
+                        '<td class="js-row-idx"></td>' +
+                        '<td><div class="field-warning js-name-warning">Укажите полные ФИО</div><input type="text" name="student_full_name[]" required placeholder="Иванов Иван Иванович"></td>' +
+                        '<td style="text-align: right;"><button type="button" class="btn btn-secondary js-remove-row" style="padding: 4px 10px; font-size: 12px;">×</button></td>';
+                    tbody.appendChild(tr);
+                    renumber();
+                }
+
+                tbody.addEventListener("click", function (e) {
+                    var btn = e.target && e.target.classList && e.target.classList.contains("js-remove-row") ? e.target : null;
+                    if (btn) removeRow(btn);
+                });
+                tbody.addEventListener("focusin", function (e) {
+                    var input = e.target;
+                    if (input && input.name === "student_full_name[]") {
+                        var td = input.closest("td");
+                        var warning = td ? td.querySelector(".js-name-warning") : null;
+                        if (warning) warning.classList.remove("is-visible");
+                    }
+                });
+                tbody.addEventListener("focusout", function (e) {
+                    var input = e.target;
+                    if (input && input.name === "student_full_name[]") {
+                        validateInput(input);
+                    }
+                });
+                if (addBtn) addBtn.addEventListener("click", addRow);
+                form.addEventListener("submit", function (e) {
+                    var inputs = form.querySelectorAll('input[name="student_full_name[]"]');
+                    var firstInvalid = null;
+                    inputs.forEach(function (input) {
+                        var ok = validateInput(input);
+                        if (!ok && !firstInvalid) firstInvalid = input;
+                    });
+                    if (firstInvalid) {
+                        e.preventDefault();
+                        firstInvalid.focus();
+                    }
+                });
+                renumber();
+            }
+
+            initStudentForm("studentsTable", "addRowBtn", "appForm");
+            initStudentForm("editStudentsTable", "editAddRowBtn", "editAppForm");
+        })();
+    </script>
+{% endblock %}
+

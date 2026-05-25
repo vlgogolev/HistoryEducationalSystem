@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Меню{% endblock %}
+
+{% block card_toolbar %}{% endblock %}
+
+{% block header_title %}Главное меню{% endblock %}
+{% block header_subtitle %}{% endblock %}
+
+{% block content %}
+    <div class="menu-layout">
+        <aside class="menu-sidebar">
+            <a class="menu-link" href="{{ url_for('training') }}">Обучение</a>
+            <a class="menu-link" href="{{ url_for('testing') }}">Тестирование</a>
+            <a class="menu-link" href="{{ url_for('results') }}">Результаты</a>
+            <a class="menu-link" href="{{ url_for('statistics') }}">Статистика</a>
+            <a class="menu-link" href="{{ url_for('collection') }}">Коллекция</a>
+            <a class="menu-link" href="{{ url_for('achievements') }}">Достижения</a>
+            <a class="menu-link" href="{{ url_for('rating') }}">Рейтинг</a>
+            {% if current_user.is_teacher %}
+                <a class="menu-link" href="{{ url_for('common_statistics') }}">Общая статистика</a>
+                <a class="menu-link" href="{{ url_for('teacher_applications') }}">Заявки</a>
+                <a class="menu-link" href="{{ url_for('teacher_training_manage') }}">Управление обучением</a>
+            {% endif %}
+            {% if current_user.is_admin %}
+                <a class="menu-link" href="{{ url_for('admin_panel') }}">Администрирование</a>
+            {% endif %}
+        </aside>
+        <section class="menu-content">
+        </section>
+    </div>
+{% endblock %}
+

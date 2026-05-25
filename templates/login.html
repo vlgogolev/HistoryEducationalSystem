@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}Вход{% endblock %}
+
+{% block card_toolbar %}{% endblock %}
+
+{% block header_nav %}{% endblock %}
+
+{% block header_title %}Войти в систему{% endblock %}
+{% block header_subtitle %}Введите логин и пароль для входа.{% endblock %}
+
+{% block content %}
+    <style>
+        /* Фикс светлой подсветки autofill в Chromium-браузерах */
+        input:-webkit-autofill,
+        input:-webkit-autofill:hover,
+        input:-webkit-autofill:focus,
+        input:-webkit-autofill:active {
+            -webkit-text-fill-color: var(--text);
+            box-shadow: 0 0 0 1000px rgba(15, 23, 42, 0.9) inset;
+            transition: background-color 9999s ease-in-out 0s;
+        }
+        .password-field-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .password-field-wrap input {
+            flex: 1;
+        }
+        .password-toggle-btn {
+            width: 40px;
+            min-width: 40px;
+            height: 38px;
+            margin-top: 0;
+            padding: 0;
+            border-radius: 10px;
+            border: 1px solid rgba(148, 163, 184, 0.4);
+            background: rgba(15, 23, 42, 0.9);
+            color: var(--text);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: none;
+            font-size: 16px;
+        }
+        .password-toggle-btn:hover {
+            border-color: rgba(56, 189, 248, 0.7);
+            color: var(--accent);
+        }
+    </style>
+    <form action="{{ url_for('login') }}" method="post">
+        <div class="form-group">
+            <label for="username">Логин</label>
+            <input type="text" id="username" name="username" autocomplete="username" required>
+        </div>
+
+        <div class="form-group">
+            <label for="password">Пароль</label>
+            <div class="password-field-wrap">
+                <input type="password" id="password" name="password" autocomplete="current-password" required>
+                <button type="button" class="password-toggle-btn js-password-toggle" data-target="password" aria-label="Показать или скрыть пароль">👁</button>
+            </div>
+        </div>
+
+        <button type="submit">Войти</button>
+    </form>
+    <script>
+        (function () {
+            var toggles = document.querySelectorAll(".js-password-toggle");
+            toggles.forEach(function (btn) {
+                btn.addEventListener("click", function () {
+                    var targetId = btn.getAttribute("data-target");
+                    var input = targetId ? document.getElementById(targetId) : null;
+                    if (!input) return;
+                    input.type = input.type === "password" ? "text" : "password";
+                    btn.textContent = "👁";
+                });
+            });
+        })();
+    </script>
+{% endblock %}

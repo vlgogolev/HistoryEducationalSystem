@@ -1,0 +1,101 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Заявка{% endblock %}
+{% block header_title %}Оставить заявку{% endblock %}
+{% block header_subtitle %}Укажите Ф.И.О. учеников. Класс выбирается один для всей заявки. Школа будет взята из вашего профиля.{% endblock %}
+
+{% block content %}
+    <div class="lessons-wrapper" style="max-width: 820px;">
+        <form method="post" action="{{ url_for('teacher_application') }}" id="appForm">
+            <input type="hidden" name="action" value="submit">
+
+            <div class="muted" style="margin-bottom: 12px;">
+                Школа: <strong>{{ school.name if school else '—' }}</strong>
+            </div>
+
+            <div class="form-group" style="max-width: 280px;">
+                <label for="class_id">Класс (для всей заявки)</label>
+                <select id="class_id" name="class_id" required>
+                    <option value="">— Выберите класс —</option>
+                    {% for c in classes %}
+                        <option value="{{ c.id }}">{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <table class="lessons-table" id="studentsTable">
+                <thead>
+                    <tr>
+                        <th style="width: 44px;">№</th>
+                        <th>Ф.И.О. ученика</th>
+                        <th style="width: 44px;"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="js-row-idx">1</td>
+                        <td>
+                            <input type="text" name="student_full_name[]" required placeholder="Иванов Иван Иванович">
+                        </td>
+                        <td style="text-align: right;">
+                            <button type="button" class="btn btn-secondary js-remove-row" style="padding: 4px 10px; font-size: 12px;">×</button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div style="display: flex; gap: 10px; margin-top: 12px; align-items: center; flex-wrap: wrap;">
+                <button type="button" class="btn btn-secondary" id="addRowBtn" style="width: auto;">Добавить ученика</button>
+                <button type="submit" class="btn btn-primary" style="width: auto;">Отправить</button>
+                <a class="btn btn-secondary btn-back" href="{{ url_for('menu') }}">В меню</a>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        (function () {
+            var table = document.getElementById("studentsTable");
+            var tbody = table ? table.querySelector("tbody") : null;
+            var addBtn = document.getElementById("addRowBtn");
+
+            function renumber() {
+                if (!tbody) return;
+                var rows = tbody.querySelectorAll("tr");
+                rows.forEach(function (tr, i) {
+                    var cell = tr.querySelector(".js-row-idx");
+                    if (cell) cell.textContent = String(i + 1);
+                });
+            }
+
+            function removeRow(btn) {
+                if (!tbody) return;
+                var rows = tbody.querySelectorAll("tr");
+                if (rows.length <= 1) return;
+                var tr = btn.closest("tr");
+                if (tr) tr.remove();
+                renumber();
+            }
+
+            function addRow() {
+                if (!tbody) return;
+                var tr = document.createElement("tr");
+                tr.innerHTML =
+                    '<td class="js-row-idx"></td>' +
+                    '<td><input type="text" name="student_full_name[]" required placeholder="Иванов Иван Иванович"></td>' +
+                    '<td style="text-align: right;"><button type="button" class="btn btn-secondary js-remove-row" style="padding: 4px 10px; font-size: 12px;">×</button></td>';
+                tbody.appendChild(tr);
+                renumber();
+            }
+
+            if (tbody) {
+                tbody.addEventListener("click", function (e) {
+                    var btn = e.target && e.target.classList && e.target.classList.contains("js-remove-row") ? e.target : null;
+                    if (btn) removeRow(btn);
+                });
+            }
+            if (addBtn) addBtn.addEventListener("click", addRow);
+            renumber();
+        })();
+    </script>
+{% endblock %}
+

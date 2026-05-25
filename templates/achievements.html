@@ -1,0 +1,44 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Достижения{% endblock %}
+{% block header_title %}Достижения{% endblock %}
+{% block header_subtitle %}{% endblock %}
+
+{% block content %}
+    <div class="lessons-wrapper">
+        <table class="lessons-table">
+            <thead>
+                <tr>
+                    <th>Достижение</th>
+                    <th>Описание</th>
+                    <th>Баллы за достижение</th>
+                    <th>Дата</th>
+                    <th>Количество</th>
+                    <th>Баллы</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in rows %}
+                    <tr>
+                        <td>{{ r.achievement.name }}</td>
+                        <td>{{ r.achievement.description or '—' }}</td>
+                        <td>{{ r.achievement.points }}</td>
+                        <td>{% if r.first_date %}{{ r.first_date.strftime('%d.%m.%Y %H:%M') }}{% else %}—{% endif %}</td>
+                        <td>{{ r.count }}</td>
+                        <td>{{ r.row_points }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr>
+                    <th colspan="5">Итого</th>
+                    <th>{{ total_points_sum }}</th>
+                </tr>
+            </tfoot>
+        </table>
+
+        <p class="muted" style="margin-top: 12px;">
+            <a class="btn btn-secondary btn-back" href="{{ url_for('menu') }}">В меню</a>
+        </p>
+    </div>
+{% endblock %}

@@ -1,0 +1,344 @@
+{% extends "base.html" %}
+
+{% block title %}Управление карточками{% endblock %}
+{% block header_title %}Управление карточками{% endblock %}
+{% block shell_class %} shell--cards{% endblock %}
+{% block header_subtitle %}{% endblock %}
+
+{% block content %}
+    <style>
+        .shell.shell--cards { max-width: 792px; } /* ~10% шире стандартных 720px */
+        .admin-question-input { width: 100%; min-height: 60px; padding: 10px 12px; font-size: 15px; box-sizing: border-box; border-radius: 10px; border: 1px solid rgba(148,163,184,0.55); background: rgba(15,23,42,0.9); color: var(--text, #e5e7eb); resize: vertical; }
+        .admin-question-input::placeholder { color: #9ca3af; }
+        .admin-card-title-input { width: 100%; min-height: 42px; padding: 10px 12px; font-size: 15px; box-sizing: border-box; border-radius: 10px; border: 1px solid rgba(148,163,184,0.55); background: rgba(15,23,42,0.9); color: var(--text, #e5e7eb); }
+        .admin-card-title-input::placeholder { color: #9ca3af; }
+        .admin-card-thumb { border: none; border-radius: 10px; padding: 0; background: transparent; cursor: pointer; display: block; }
+        .admin-card-thumb:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+        .admin-card-thumb img { width: 48px; height: 48px; object-fit: cover; border-radius: 8px; border: 1px solid rgba(148,163,184,0.35); display: block; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+        .admin-card-thumb:hover img { transform: scale(1.05); box-shadow: 0 4px 14px rgba(56, 189, 248, 0.35); }
+        .admin-card-thumb.card-tile--common img { box-shadow: 0 0 12px rgba(255, 255, 255, 0.35), 0 0 20px rgba(255, 255, 255, 0.15); }
+        .admin-card-thumb.card-tile--rare img { box-shadow: 0 0 12px rgba(59, 130, 246, 0.45), 0 0 20px rgba(59, 130, 246, 0.2); }
+        .admin-card-thumb.card-tile--epic img { box-shadow: 0 0 12px rgba(168, 85, 247, 0.45), 0 0 20px rgba(168, 85, 247, 0.2); }
+        .admin-card-thumb.card-tile--legendary img { box-shadow: 0 0 12px rgba(234, 179, 8, 0.45), 0 0 20px rgba(234, 179, 8, 0.2); }
+    </style>
+    <div class="lessons-wrapper">
+        <h3 style="font-size: 14px; margin-top: 0;">Добавить карточку</h3>
+        <form method="post" action="{{ url_for('admin_panel_cards') }}" enctype="multipart/form-data" class="card" style="padding: 16px; margin-bottom: 28px; max-width: 640px;">
+            <input type="hidden" name="action" value="add">
+            <div class="form-group">
+                <label for="add_title">Название</label>
+                <input type="text" id="add_title" name="title" required class="admin-card-title-input" placeholder="Название карточки">
+            </div>
+            <div class="form-group" style="margin-top: 10px;">
+                <label for="add_description">Описание</label>
+                <textarea id="add_description" name="description" rows="2" class="admin-question-input" placeholder="Текст карточки" required></textarea>
+            </div>
+            <div class="form-group" style="margin-top: 10px;">
+                <label for="add_rarity">Редкость</label><br>
+                <select id="add_rarity" name="rarity" style="width: 100%; max-width: 320px; margin-top: 6px;">
+                    {% for r in rarities %}
+                        <option value="{{ r }}">{{ rarity_labels[r] }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group" style="margin-top: 10px;">
+                <label for="add_topic">Тема</label><br>
+                <select id="add_topic" style="width: 100%; max-width: 480px; margin-top: 6px;"></select>
+            </div>
+            <div class="form-group" style="margin-top: 10px;">
+                <label for="add_lesson">Урок</label><br>
+                <select id="add_lesson" name="lesson_id" required style="width: 100%; max-width: 480px; margin-top: 6px;"></select>
+            </div>
+            <div class="form-group" style="margin-top: 10px;">
+                <label for="add_file">Файл изображения</label><br>
+                <input type="file" id="add_file" name="file" accept=".png,.jpg,.jpeg,.webp,.gif" required style="margin-top: 6px;">
+            </div>
+            <button type="submit" class="btn">Загрузить и добавить</button>
+        </form>
+
+        <h3 style="font-size: 14px;">Список карточек</h3>
+        <form method="get" action="{{ url_for('admin_panel_cards') }}" style="margin: 8px 0 12px; display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end;">
+            <div class="form-group" style="margin: 0; min-width: 220px;">
+                <label for="filter_topic">Фильтр по теме</label>
+                <select id="filter_topic" name="filter_topic" style="margin-top: 6px;">
+                    <option value="">Все темы</option>
+                    {% for t in filter_topics %}
+                        <option value="{{ t.id }}" {% if selected_filter_topic == (t.id|string) %}selected{% endif %}>{{ t.name }}</option>
+                    {% endfor %}
+                    {% if has_orphan_lessons %}
+                        <option value="none" {% if selected_filter_topic == "none" %}selected{% endif %}>Без темы</option>
+                    {% endif %}
+                </select>
+            </div>
+            <div class="form-group" style="margin: 0; min-width: 260px;">
+                <label for="filter_lesson">Фильтр по уроку</label>
+                <select id="filter_lesson" name="filter_lesson" style="margin-top: 6px;">
+                    <option value="">Все уроки</option>
+                    {% for l in filter_lessons %}
+                        <option value="{{ l.id }}" {% if selected_filter_lesson == l.id %}selected{% endif %}>№{{ l.number }} — {{ l.topic }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="btn btn-secondary" style="width: 112px; margin-top: 0;">Применить</button>
+            <a class="btn btn-secondary" href="{{ url_for('admin_panel_cards') }}" style="width: 112px; margin-top: 0;">Сбросить</a>
+        </form>
+
+        <div style="overflow-x: auto;">
+            <table class="lessons-table" style="min-width: 720px;">
+                <thead>
+                    <tr>
+                        <th></th>
+                        <th>ID</th>
+                        <th>Тема / урок</th>
+                        <th>Карточка</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in cards %}
+                        <tr data-initial-topic="{% if c.lesson and c.lesson.topic_id is not none %}{{ c.lesson.topic_id }}{% else %}none{% endif %}" data-initial-lesson="{{ c.lesson_id }}">
+                            <td style="width: 56px; vertical-align: top;">
+                                <button type="button"
+                                        class="admin-card-thumb card-tile--{{ c.rarity }} js-admin-card-preview"
+                                        data-preview-card-id="{{ c.id }}"
+                                        title="Просмотр">
+                                    <img src="{{ url_for('static', filename='cards/' ~ c.image_filename) }}" alt="">
+                                </button>
+                            </td>
+                            <td style="vertical-align: top;">{{ c.id }}</td>
+                            <td style="vertical-align: top; font-size: 12px; max-width: 200px;">
+                                {% if c.lesson %}
+                                    {% if c.lesson.theme %}
+                                        <strong>{{ c.lesson.theme.name }}</strong><br>
+                                    {% else %}
+                                        <span class="muted">Без темы</span><br>
+                                    {% endif %}
+                                    №{{ c.lesson.number }} — {{ c.lesson.topic }}
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+                            <td style="vertical-align: top;">
+                                <form method="post" action="{{ url_for('admin_panel_cards') }}" id="form-card-{{ c.id }}" enctype="multipart/form-data">
+                                    <input type="hidden" name="action" value="edit">
+                                    <input type="hidden" name="card_id" value="{{ c.id }}">
+                                    <div class="form-group" style="margin-bottom: 8px;">
+                                        <label style="font-size: 11px; color: var(--text-muted);">Название</label>
+                                        <input type="text" name="title" value="{{ c.title }}" required class="admin-card-title-input" style="max-width: 360px;">
+                                    </div>
+                                    <div class="form-group" style="margin-bottom: 8px;">
+                                        <label style="font-size: 11px; color: var(--text-muted);">Описание</label>
+                                        <textarea name="description" rows="2" class="admin-question-input" style="max-width: 420px;" required>{{ c.description }}</textarea>
+                                    </div>
+                                    <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end;">
+                                        <div class="form-group" style="margin: 0;">
+                                            <label style="font-size: 11px; color: var(--text-muted);">Редкость</label>
+                                            <select name="rarity" style="width: 140px;">
+                                                {% for r in rarities %}
+                                                    <option value="{{ r }}"{% if c.rarity == r %} selected{% endif %}>{{ rarity_labels[r] }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="form-group" style="margin-top: 8px;">
+                                        <label style="font-size: 11px; color: var(--text-muted);">Тема</label><br>
+                                        <select class="js-edit-topic" data-card-id="{{ c.id }}" style="width: 100%; max-width: 320px; margin-top: 4px;"></select>
+                                    </div>
+                                    <div class="form-group" style="margin-top: 8px;">
+                                        <label style="font-size: 11px; color: var(--text-muted);">Урок</label><br>
+                                        <select name="lesson_id" id="lesson_select_{{ c.id }}" required style="width: 100%; max-width: 320px; margin-top: 4px;"></select>
+                                    </div>
+                                    <div class="form-group" style="margin-top: 8px; margin-bottom: 0;">
+                                        <label style="font-size: 11px; color: var(--text-muted);">Файл</label>
+                                        <div style="font-size: 11px; margin-bottom: 4px;"><code>{{ c.image_filename }}</code></div>
+                                        <label style="font-size: 11px; color: var(--text-muted);">Заменить изображение (необязательно)</label><br>
+                                        <input type="file" name="file" accept=".png,.jpg,.jpeg,.webp,.gif" style="margin-top: 4px; max-width: 280px;">
+                                    </div>
+                                </form>
+                            </td>
+                            <td style="vertical-align: top; white-space: nowrap;">
+                                <button type="submit" class="btn btn-secondary" style="width: 112px; margin-top: 0; margin-bottom: 6px;" form="form-card-{{ c.id }}">Сохранить</button>
+                                <form method="post" action="{{ url_for('admin_panel_cards') }}" style="display: block;"
+                                      onsubmit="return confirm('Удалить карточку «{{ c.title | e }}»? Записи у пользователей тоже исчезнут.');">
+                                    <input type="hidden" name="action" value="delete">
+                                    <input type="hidden" name="card_id" value="{{ c.id }}">
+                                    <button type="submit" class="btn btn-secondary" style="width: 112px; margin-top: 0; margin-bottom: 6px; color: var(--danger); border-color: rgba(249,115,115,0.45);">Удалить</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="5">Нет карточек.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <p class="muted" style="margin-top: 16px;">
+            {% if current_user.is_teacher and not current_user.is_admin %}
+                <a href="{{ url_for('teacher_training_manage') }}">Управление обучением</a>
+            {% else %}
+                <a class="btn btn-secondary btn-back" href="{{ url_for('admin_panel') }}" style="width: auto;">На панель администратора</a>
+            {% endif %}
+        </p>
+    </div>
+
+    <div id="admin-card-modal"
+         style="position: fixed; inset: 0; background: rgba(15,23,42,0.85); display: none; align-items: center; justify-content: center; padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(16px, env(safe-area-inset-bottom, 0px)); overflow-y: auto; box-sizing: border-box; z-index: 1000; -webkit-overflow-scrolling: touch;">
+        <div id="admin-card-modal-inner"
+             style="background: linear-gradient(145deg, rgba(15,23,42,0.96), rgba(2,6,23,0.98)); border-radius: 16px; padding: 16px; max-width: 480px; width: 100%; margin: auto; flex-shrink: 0; border: 1px solid rgba(148,163,184,0.7); box-shadow: 0 20px 40px rgba(0,0,0,0.8);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <h2 id="admin-card-modal-title" style="font-size: 18px; margin: 0;"></h2>
+                <button type="button"
+                        id="admin-card-modal-close"
+                        class="btn-secondary"
+                        style="border-radius: 999px; padding: 4px 10px; font-size: 12px; width: auto;">
+                    Закрыть
+                </button>
+            </div>
+            <div style="display: flex; gap: 12px; align-items: flex-start;">
+                <div style="flex-shrink: 0;">
+                    <img id="admin-card-modal-image"
+                         src=""
+                         alt=""
+                         style="width: 180px; height: 240px; object-fit: cover; border-radius: 10px; border: 1px solid rgba(148,163,184,0.7); display: block;">
+                    <p id="admin-card-modal-rarity" class="muted" style="margin: 6px 0 0; font-size: 12px; text-align: center;"></p>
+                </div>
+                <div style="font-size: 13px;">
+                    <p id="admin-card-modal-description" style="margin: 0; white-space: pre-wrap;"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        var ADMIN_CARDS_PREVIEW = {{ cards_preview_by_id | tojson }};
+    </script>
+    <script>
+        (function() {
+            var TOPICS_LESSONS = {{ topics_lessons_json | safe }};
+
+            function topicKey(id) {
+                return id === 'none' || id === null ? 'none' : String(id);
+            }
+
+            function findTopic(topicId) {
+                var key = topicKey(topicId);
+                for (var i = 0; i < TOPICS_LESSONS.length; i++) {
+                    var t = TOPICS_LESSONS[i];
+                    if (String(t.id) === key) return t;
+                }
+                return null;
+            }
+
+            function fillTopicSelect(selectEl) {
+                selectEl.innerHTML = '';
+                if (!TOPICS_LESSONS.length) {
+                    var o = document.createElement('option');
+                    o.value = '';
+                    o.textContent = '— нет тем —';
+                    selectEl.appendChild(o);
+                    return;
+                }
+                TOPICS_LESSONS.forEach(function(t) {
+                    var o = document.createElement('option');
+                    o.value = String(t.id);
+                    o.textContent = t.name;
+                    selectEl.appendChild(o);
+                });
+            }
+
+            function fillLessonSelect(lessonSelect, topicId, selectedLessonId) {
+                var t = findTopic(topicId);
+                lessonSelect.innerHTML = '';
+                if (!t || !t.lessons || !t.lessons.length) {
+                    var ox = document.createElement('option');
+                    ox.value = '';
+                    ox.textContent = '— нет уроков —';
+                    lessonSelect.appendChild(ox);
+                    return;
+                }
+                t.lessons.forEach(function(l) {
+                    var o = document.createElement('option');
+                    o.value = String(l.id);
+                    o.textContent = l.label;
+                    lessonSelect.appendChild(o);
+                });
+                if (selectedLessonId) {
+                    lessonSelect.value = String(selectedLessonId);
+                }
+                if (!lessonSelect.value && t.lessons.length) {
+                    lessonSelect.value = String(t.lessons[0].id);
+                }
+            }
+
+            function wirePair(topicSel, lessonSel, initialTopic, initialLesson) {
+                fillTopicSelect(topicSel);
+                var it = initialTopic != null && initialTopic !== '' ? String(initialTopic) : null;
+                if (it && findTopic(it)) {
+                    topicSel.value = it;
+                } else if (TOPICS_LESSONS.length) {
+                    topicSel.value = String(TOPICS_LESSONS[0].id);
+                }
+                fillLessonSelect(lessonSel, topicSel.value, initialLesson);
+                topicSel.addEventListener('change', function() {
+                    fillLessonSelect(lessonSel, topicSel.value, null);
+                });
+            }
+
+            var addTopic = document.getElementById('add_topic');
+            var addLesson = document.getElementById('add_lesson');
+            if (addTopic && addLesson) {
+                wirePair(addTopic, addLesson, null, null);
+            }
+
+            document.querySelectorAll('tr[data-initial-lesson]').forEach(function(row) {
+                var topicSel = row.querySelector('.js-edit-topic');
+                var lessonSel = row.querySelector('select[name="lesson_id"]');
+                if (!topicSel || !lessonSel) return;
+                var iniT = row.getAttribute('data-initial-topic');
+                var iniL = row.getAttribute('data-initial-lesson');
+                wirePair(topicSel, lessonSel, iniT, iniL);
+            });
+
+            var modal = document.getElementById('admin-card-modal');
+            if (modal && modal.parentElement !== document.body) {
+                document.body.appendChild(modal);
+            }
+            var titleEl = document.getElementById('admin-card-modal-title');
+            var imgEl = document.getElementById('admin-card-modal-image');
+            var descEl = document.getElementById('admin-card-modal-description');
+            var rarityEl = document.getElementById('admin-card-modal-rarity');
+            var closeBtn = document.getElementById('admin-card-modal-close');
+
+            function closeModal() {
+                if (modal) modal.style.display = 'none';
+            }
+            if (modal) {
+                modal.addEventListener('click', function(e) {
+                    if (e.target === modal) closeModal();
+                });
+            }
+            if (closeBtn) closeBtn.addEventListener('click', closeModal);
+
+            document.querySelectorAll('.js-admin-card-preview').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    var cid = btn.getAttribute('data-preview-card-id');
+                    var data = (typeof ADMIN_CARDS_PREVIEW !== 'undefined' && ADMIN_CARDS_PREVIEW)
+                        ? (ADMIN_CARDS_PREVIEW[cid] || ADMIN_CARDS_PREVIEW[String(cid)] || {})
+                        : {};
+                    if (titleEl) titleEl.textContent = data.title || '';
+                    if (descEl) descEl.textContent = data.description || '';
+                    if (imgEl) {
+                        imgEl.src = data.image || '';
+                        imgEl.alt = data.title || '';
+                    }
+                    if (rarityEl) rarityEl.textContent = data.rarity_label ? (data.rarity_label + ' карточка') : '';
+                    if (modal) {
+                        modal.style.display = 'flex';
+                        modal.scrollTop = 0;
+                    }
+                });
+            });
+        })();
+    </script>
+{% endblock %}

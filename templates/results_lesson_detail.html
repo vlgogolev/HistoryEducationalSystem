@@ -1,0 +1,54 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Результаты: {{ lesson.topic }}{% endblock %}
+{% block header_title %}Урок {{ lesson.number }}: {{ lesson.topic }}{% endblock %}
+{% block header_subtitle %}Список учеников, проходивших тестирование по уроку.{% endblock %}
+
+{% block content %}
+    <div class="lessons-wrapper">
+        <form method="get" action="{{ url_for('results_lesson_detail', lesson_id=lesson.id) }}" class="filter-form" style="margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
+            <label for="class_id" style="margin-bottom: 0;">Фильтр по классу:</label>
+            <select id="class_id" name="class_id" onchange="this.form.submit()" style="width: 120px;">
+                <option value="">Все классы</option>
+                {% for c in classes %}
+                    <option value="{{ c.id }}" {% if class_id == c.id %}selected{% endif %}>{{ c.name }}</option>
+                {% endfor %}
+            </select>
+        </form>
+
+        <table class="lessons-table">
+            <thead>
+                <tr>
+                    <th>Ученик</th>
+                    <th>Класс</th>
+                    <th>Количество попыток</th>
+                    <th>Лучший результат, %</th>
+                    <th>Время, минут</th>
+                    <th>Общее время</th>
+                    <th>Баллы</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in rows %}
+                    <tr>
+                        <td>{{ r.user.full_name or r.user.username }}</td>
+                        <td>{{ r.user.school_class.name if r.user.school_class else '—' }}</td>
+                        <td>{{ r.attempts }}</td>
+                        <td>{% if r.best_result is not none %}{{ r.best_result }}%{% else %}—{% endif %}</td>
+                        <td>{% if r.best_time is not none %}{{ r.best_time }} мин{% else %}—{% endif %}</td>
+                        <td>{{ r.total_time }} мин</td>
+                        <td>{{ r.points }} из {{ r.max_points }}</td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="7">Нет данных по прохождению урока.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <p class="muted" style="margin-top: 12px;">
+            <a href="{{ url_for('results', **({'class_id': class_id} if class_id else {})) }}">← К результатам</a> · <a class="btn btn-secondary btn-back" href="{{ url_for('menu') }}">В меню</a>
+        </p>
+    </div>
+{% endblock %}

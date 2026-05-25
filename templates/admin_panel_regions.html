@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block title %}Управление регионами и школами{% endblock %}
+{% block header_title %}Управление регионами и школами{% endblock %}
+{% block header_subtitle %}{% endblock %}
+
+{% block content %}
+    <div class="lessons-wrapper">
+        <h3 style="margin-top: 0;">Регионы</h3>
+        <form method="get" action="{{ url_for('admin_panel_regions') }}" style="margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end;">
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="region_search">Фильтр по регионам</label>
+                <input
+                    type="text"
+                    id="region_search"
+                    name="region_search"
+                    value="{{ region_search or '' }}"
+                    placeholder="Например: Белгородская область"
+                    style="width: 260px;"
+                >
+            </div>
+            <button type="submit" class="btn btn-secondary" style="white-space: nowrap;">Применить</button>
+        </form>
+
+        <form method="post" action="{{ url_for('admin_panel_regions') }}" style="margin-bottom: 16px; display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end;">
+            <input type="hidden" name="action" value="add_region">
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="region_name">Название региона</label>
+                <input type="text" id="region_name" name="region_name" required placeholder="Например: Белгородская область" style="width: 260px;">
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: auto; padding: 6px 14px; white-space: nowrap;">Добавить регион</button>
+        </form>
+
+        <table class="lessons-table" style="margin-bottom: 24px;">
+            <thead>
+                <tr>
+                    <th>№</th>
+                    <th>Регион</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in regions_filtered %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ r.name }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="2">Регионов нет.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <h3>Школы</h3>
+        <form method="get" action="{{ url_for('admin_panel_regions') }}" style="margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end;">
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="filter_region_id">Фильтр по регионам</label>
+                <select id="filter_region_id" name="filter_region_id" style="width: 220px;">
+                    <option value="">— Все регионы —</option>
+                    {% for r in regions %}
+                        <option value="{{ r.id }}" {% if filter_region_id == r.id %}selected{% endif %}>{{ r.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="btn btn-secondary" style="white-space: nowrap;">Применить</button>
+        </form>
+
+        <form method="post" action="{{ url_for('admin_panel_regions') }}" style="margin-bottom: 16px; display: grid; grid-template-columns: 220px 1fr; gap: 10px 12px; align-items: end;">
+            <input type="hidden" name="action" value="add_school">
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="school_region_id">Регион</label>
+                <select id="school_region_id" name="region_id" required style="width: 220px;">
+                    <option value="">— Выберите регион —</option>
+                    {% for r in regions %}
+                        <option value="{{ r.id }}">{{ r.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="school_name">Название школы</label>
+                <input type="text" id="school_name" name="school_name" required placeholder="Название школы" style="width: 100%;">
+            </div>
+
+            <div class="form-group" style="margin-bottom: 0; grid-column: 1 / -1;">
+                <label for="school_address">Адрес</label>
+                <input type="text" id="school_address" name="school_address" placeholder="Адрес школы" style="width: 100%;">
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="grid-column: 1 / -1; width: auto; padding: 6px 14px; justify-self: start; white-space: nowrap;">Добавить школу</button>
+        </form>
+
+        <table class="lessons-table">
+            <thead>
+                <tr>
+                    <th>№</th>
+                    <th>Регион</th>
+                    <th>Школа</th>
+                    <th>Адрес</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in schools_filtered %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ s.region.name if s.region else '—' }}</td>
+                        <td>{{ s.name }}</td>
+                        <td>{{ s.address or '—' }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="5">Школ нет.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <p class="muted" style="margin-top: 12px;">
+            <a class="btn btn-secondary btn-back" href="{{ url_for('admin_panel') }}" style="width: auto;">На панель администратора</a>
+        </p>
+    </div>
+{% endblock %}
+

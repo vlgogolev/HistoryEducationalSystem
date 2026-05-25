@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Курируемые регионы{% endblock %}
+{% block header_title %}Курируемые регионы{% endblock %}
+{% block header_subtitle %}{% endblock %}
+
+{% block content %}
+    <div class="lessons-wrapper">
+        <div style="margin-bottom: 12px;">
+            <a class="btn btn-secondary btn-back" href="{{ url_for('admin_panel') }}" style="width: auto;">На панель администратора</a>
+        </div>
+
+        <h3 style="margin-top: 0;">Ваши курируемые регионы</h3>
+        <table class="lessons-table" style="margin-bottom: 20px;">
+            <thead>
+                <tr>
+                    <th>№</th>
+                    <th>Регион</th>
+                    <th style="text-align: right;"></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in curated_rows %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ row.region.name if row.region else "—" }}</td>
+                        <td style="text-align: right;">
+                            <form method="post" action="{{ url_for('admin_panel_curated_regions') }}" style="display: inline;">
+                                <input type="hidden" name="action" value="remove">
+                                <input type="hidden" name="region_id" value="{{ row.region_id }}">
+                                <button type="submit" class="btn btn-secondary" style="width: auto; padding: 4px 10px; font-size: 12px;">Убрать</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="3">Список пуст — заявки не будут отображаться, пока не добавите хотя бы один регион.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <h3>Добавить регион</h3>
+        {% if available_regions %}
+            <form method="post" action="{{ url_for('admin_panel_curated_regions') }}" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 8px;">
+                <input type="hidden" name="action" value="add">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="region_id">Регион</label>
+                    <select id="region_id" name="region_id" required style="min-width: 260px;">
+                        {% for r in available_regions %}
+                            <option value="{{ r.id }}">{{ r.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: auto; padding: 6px 14px;">Добавить</button>
+            </form>
+        {% else %}
+            <p class="muted">Все существующие регионы уже в списке или справочник регионов пуст. При необходимости добавьте регионы в разделе «Управление регионами и школами».</p>
+        {% endif %}
+    </div>
+{% endblock %}
